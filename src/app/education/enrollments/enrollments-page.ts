@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -49,8 +50,11 @@ export class EnrollmentsPage implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly translate = inject(TranslateService);
   private readonly document = inject(DOCUMENT);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   rows: EduEnrollmentRow[] = [];
+  private pendingCreateUserId: number | null = null;
   groups: StudentEnrollmentGroup[] = [];
   filtered: StudentEnrollmentGroup[] = [];
   sections: EduSection[] = [];
@@ -82,6 +86,11 @@ export class EnrollmentsPage implements OnInit {
     if (cached) {
       this.applyBundle(cached);
       this.initialLoad = false;
+    }
+    const create = this.route.snapshot.queryParamMap.get('create') === '1';
+    const userId = Number(this.route.snapshot.queryParamMap.get('user_id') || 0);
+    if (create && userId > 0) {
+      this.pendingCreateUserId = userId;
     }
     void this.bootstrap();
   }
@@ -143,7 +152,18 @@ export class EnrollmentsPage implements OnInit {
       this.loading = false;
       this.initialLoad = false;
       this.cdr.detectChanges();
+      void this.maybeOpenPendingCreate();
     }
+  }
+
+  private async maybeOpenPendingCreate(): Promise<void> {
+    const userId = this.pendingCreateUserId;
+    if (!userId) {
+      return;
+    }
+    this.pendingCreateUserId = null;
+    await this.router.navigate(['/Education/Enrollments'], { replaceUrl: true });
+    this.openCreate(userId);
   }
 
   private applyBundle(bundle: {

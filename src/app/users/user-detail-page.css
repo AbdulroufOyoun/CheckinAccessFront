@@ -700,6 +700,10 @@
   font-size: 13px;
 }
 
+.ud-muted-box__action {
+  margin-top: 4px;
+}
+
 .ud-booking-list {
   list-style: none;
   margin: 0;

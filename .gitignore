@@ -47,6 +47,13 @@ lh-*.json
 **/.cache/
 **/node-compile-cache/
 
+# /brag launch video artifacts (local renders)
+/brag-output/brag.mp4
+/brag-output/brag.jpg
+/brag-output/_tools/
+/brag-output/checkin-access-brag/assets/screens/*.png
+/brag-output/checkin-access-brag/assets/screens-landscape/*.png
+
 # System files
 .DS_Store
 Thumbs.db

@@ -229,6 +229,11 @@
           <line x1="3" y1="10" x2="21" y2="10" />
         </svg>
         <p>{{ bookings.length ? ('USR_DETAIL_NO_BOOKINGS_FILTER' | translate) : ('USR_DETAIL_NO_BOOKINGS' | translate) }}</p>
+        @if (!bookings.length) {
+        <button type="button" class="ud__cta ud-muted-box__action" (click)="goCreateBooking()">
+          {{ 'USR_DETAIL_ADD_BOOKING' | translate }}
+        </button>
+        }
       </div>
       } @else {
       <ul class="ud-booking-list">
@@ -274,6 +279,9 @@
       } @else if (!enrollments.length) {
       <div class="ud-muted-box">
         <p>{{ 'USR_DETAIL_NO_ENROLLMENTS' | translate }}</p>
+        <button type="button" class="ud__cta ud-muted-box__action" (click)="goCreateEnrollment()">
+          {{ 'USR_DETAIL_ADD_ENROLLMENT' | translate }}
+        </button>
       </div>
       } @else {
       <ul class="ud-enrollment-list">

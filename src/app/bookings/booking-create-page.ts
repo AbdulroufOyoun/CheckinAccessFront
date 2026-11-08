@@ -130,7 +130,9 @@ export class BookingCreatePage implements OnInit, OnDestroy {
   private prefetchPromise: Promise<boolean> | null = null;
   private periodSeq = 1;
   private pendingRoomId: number | null = null;
+  private pendingUserId: number | null = null;
   private deepLinkHandled = false;
+  private pendingUserApplied = false;
 
   ngOnInit(): void {
     this.locale.observeLang(this.destroy$, (_lang, rtl) => {
@@ -998,8 +1000,23 @@ export class BookingCreatePage implements OnInit, OnDestroy {
       this.snackbar.show(this.translate.instant('REQUEST_FAILED'), 'error');
     } finally {
       this.loadingLists = false;
+      void this.tryApplyPendingUser();
       this.cdr.detectChanges();
     }
+  }
+
+  private tryApplyPendingUser(): void {
+    const id = this.pendingUserId;
+    if (!id || this.pendingUserApplied) {
+      return;
+    }
+    const user = this.users.find((u) => u.id === id);
+    if (!user) {
+      return;
+    }
+    this.pendingUserApplied = true;
+    this.addOccupant(user);
+    this.cdr.detectChanges();
   }
 
   private localIsoDate(date = new Date()): string {
@@ -1130,6 +1147,13 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     const roomId = Number(params.get('room_id') || 0);
     this.pendingRoomId = roomId > 0 ? roomId : null;
     this.deepLinkHandled = false;
+
+    const userId = Number(params.get('user_id') || 0);
+    if (userId > 0) {
+      this.pendingUserId = userId;
+      this.pendingUserApplied = false;
+      void this.tryApplyPendingUser();
+    }
 
     const first = this.periods[0];
     if (!first) return;

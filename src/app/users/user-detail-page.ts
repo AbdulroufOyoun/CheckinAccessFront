@@ -401,6 +401,20 @@ export class UserDetailPage implements OnInit, OnDestroy {
 
   }
 
+  goCreateBooking(): void {
+    if (!this.canSeeBookings || !this.userId) return;
+    void this.router.navigate(['/Reservations/New'], {
+      queryParams: { user_id: this.userId },
+    });
+  }
+
+  goCreateEnrollment(): void {
+    if (!this.canSeeEnrollments || !this.userId) return;
+    void this.router.navigate(['/Education/Enrollments'], {
+      queryParams: { user_id: this.userId, create: '1' },
+    });
+  }
+
 
 
   openEdit(): void {
