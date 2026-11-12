@@ -162,6 +162,93 @@
       </ul>
       }
     </section>
+
+    <section class="rd-card">
+      <h2>{{ 'ROOM_DETAIL_PASSCODES' | translate }}</h2>
+      @if (!passcodesAvailable) {
+      <p class="rd-muted">{{ 'REQUEST_FAILED' | translate }}</p>
+      } @else if (!passcodes.length) {
+      <p class="rd-muted">{{ 'ROOM_DETAIL_NO_PASSCODES' | translate }}</p>
+      } @else {
+      <ul class="rd-list rd-list--passcodes">
+        @for (p of passcodes; track p.id) {
+        <li>
+          <div class="rd-passcode-main">
+            <strong class="rd-passcode">{{ p.keyboard_pwd }}</strong>
+            <span>
+              @if (p.is_expired || p.status === 'expired') {
+                {{ 'ROOM_DETAIL_PASSCODE_EXPIRED' | translate }}
+              } @else if (p.keyboard_pwd_type === 2 || p.end_date === 0) {
+                {{ 'ROOM_DETAIL_PASSCODE_PERMANENT' | translate }}
+              } @else {
+                {{ 'ROOM_DETAIL_PASSCODE_UNTIL' | translate }}
+                {{ formatPasscodeDate(p.end_date) }}
+              }
+            </span>
+            <small class="rd-passcode-assignee">
+              @if (p.assigned_user?.name) {
+                {{ 'ROOM_DETAIL_PASSCODE_ASSIGNED_TO' | translate:{ name: p.assigned_user.name } }}
+              } @else {
+                {{ 'ROOM_DETAIL_PASSCODE_UNASSIGNED' | translate }}
+              }
+            </small>
+            <small>{{ p.lock?.lockAlias || p.lock?.lockName || ('#' + p.lock_id) }} · {{ p.source }}</small>
+          </div>
+          <div class="rd-passcode-actions">
+            <button
+              type="button"
+              class="rd__cta rd__cta--sm"
+              [disabled]="assigneeSavingId === p.id"
+              (click)="openAssigneeEditor(p)"
+            >
+              {{ (p.assigned_user ? 'ROOM_DETAIL_PASSCODE_REASSIGN' : 'ROOM_DETAIL_PASSCODE_ASSIGN') | translate }}
+            </button>
+            @if (p.assigned_user) {
+            <button
+              type="button"
+              class="rd__cta rd__cta--sm rd__cta--ghost"
+              [disabled]="assigneeSavingId === p.id"
+              (click)="clearPasscodeAssignee(p)"
+            >
+              {{ 'ROOM_DETAIL_PASSCODE_CLEAR_ASSIGNEE' | translate }}
+            </button>
+            }
+          </div>
+          @if (assigneeEditingId === p.id) {
+          <div class="rd-assignee-editor">
+            <input
+              type="search"
+              class="rd-assignee-input"
+              [ngModel]="assigneeQuery"
+              (ngModelChange)="onAssigneeQueryChange($event)"
+              [placeholder]="'ROOM_DETAIL_PASSCODE_ASSIGNEE_SEARCH' | translate"
+              autocomplete="off"
+            />
+            @if (assigneeSearching) {
+            <p class="rd-muted">{{ 'LOADING' | translate }}</p>
+            } @else if (assigneeQuery.trim().length >= 2 && !assigneeHits.length) {
+            <p class="rd-muted">{{ 'ROOM_DETAIL_PASSCODE_ASSIGNEE_EMPTY' | translate }}</p>
+            }
+            <ul class="rd-assignee-hits">
+              @for (u of assigneeHits; track u.id) {
+              <li>
+                <button type="button" (click)="pickPasscodeAssignee(p.id, u)" [disabled]="assigneeSavingId === p.id">
+                  <strong>{{ u.name }}</strong>
+                  <span>{{ u.mobile || u.email }}</span>
+                </button>
+              </li>
+              }
+            </ul>
+            <button type="button" class="rd__cta rd__cta--sm rd__cta--ghost" (click)="closeAssigneeEditor()">
+              {{ 'CANCEL' | translate }}
+            </button>
+          </div>
+          }
+        </li>
+        }
+      </ul>
+      }
+    </section>
   </div>
 
   <section class="rd-card rd-card--wide">

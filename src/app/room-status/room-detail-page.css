@@ -365,6 +365,99 @@
 
 .rd-list li strong { font-size: 0.88rem; }
 .rd-list li span { color: var(--rd-muted); font-size: 0.8rem; }
+.rd-list li small { display: block; color: var(--rd-muted); font-size: 0.72rem; margin-top: 0.15rem; }
+.rd-passcode {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  font-size: 1.05rem !important;
+}
+
+.rd-list--passcodes > li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.rd-passcode-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rd-passcode-assignee {
+  color: var(--rd-ink) !important;
+  font-weight: 600;
+}
+
+.rd-passcode-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rd__cta--ghost {
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  color: var(--rd-muted);
+}
+
+.rd-assignee-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.rd-assignee-input {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  background: #fff;
+}
+
+.rd-assignee-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.rd-assignee-hits li {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.rd-assignee-hits button {
+  width: 100%;
+  text-align: start;
+  border: 1px solid #eef2f7;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.rd-assignee-hits button:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.rd-assignee-hits button span {
+  color: var(--rd-muted);
+  font-size: 0.75rem;
+}
 
 .rd-list--timeline li {
   flex-direction: column;

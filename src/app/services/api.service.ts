@@ -20,6 +20,10 @@ export class ApiService {
     return firstValueFrom(this.http.put<T>(url, body));
   }
 
+  patch<T = unknown>(url: string, body: unknown = {}): Promise<T> {
+    return firstValueFrom(this.http.patch<T>(url, body));
+  }
+
   delete<T = unknown>(url: string): Promise<T> {
     return firstValueFrom(this.http.delete<T>(url));
   }

@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule, DOCUMENT, Location } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
@@ -15,6 +16,8 @@ import {
   RoomStatusService,
 } from '../services/room-status.service';
 import { Booking, BookingPeriod, BookingsService } from '../services/bookings.service';
+import { LockPasscode, LockPasscodesService } from '../services/lock-passcodes.service';
+import { TenantUser, UsersService } from '../services/users.service';
 import { ApiService } from '../services/api.service';
 import { Apiendpointd } from '../apiEndpoints';
 import { ApiResponse } from '../interfaces/api-response';
@@ -51,7 +54,7 @@ interface LectureDayGroup {
 @Component({
   selector: 'app-room-detail-page',
   standalone: true,
-  imports: [CommonModule, TranslateModule, RouterLink, PageSkeleton],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, PageSkeleton],
   templateUrl: './room-detail-page.html',
   styleUrl: './room-detail-page.css',
 })
@@ -61,6 +64,8 @@ export class RoomDetailPage implements OnInit, OnDestroy {
   private readonly location = inject(Location);
   private readonly roomsApi = inject(RoomStatusService);
   private readonly bookingsApi = inject(BookingsService);
+  private readonly passcodesApi = inject(LockPasscodesService);
+  private readonly usersApi = inject(UsersService);
   private readonly api = inject(ApiService);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
@@ -68,6 +73,7 @@ export class RoomDetailPage implements OnInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly realtime = inject(RealtimeService);
   private readonly destroy$ = new Subject<void>();
+  private assigneeSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
   isRTL = false;
   loading = true;
@@ -81,7 +87,15 @@ export class RoomDetailPage implements OnInit, OnDestroy {
   lectures: RoomClassSlot[] = [];
   unlocks: UnlockRow[] = [];
   unlocksAvailable = true;
+  passcodes: LockPasscode[] = [];
+  passcodesAvailable = true;
   highlightLockId: number | null = null;
+
+  assigneeEditingId: number | null = null;
+  assigneeQuery = '';
+  assigneeHits: TenantUser[] = [];
+  assigneeSearching = false;
+  assigneeSavingId: number | null = null;
 
   ngOnInit(): void {
     this.isRTL =
@@ -108,8 +122,83 @@ export class RoomDetailPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.assigneeSearchTimer) clearTimeout(this.assigneeSearchTimer);
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  openAssigneeEditor(passcode: LockPasscode): void {
+    this.assigneeEditingId = passcode.id;
+    this.assigneeQuery = '';
+    this.assigneeHits = [];
+    this.assigneeSearching = false;
+    this.cdr.detectChanges();
+  }
+
+  closeAssigneeEditor(): void {
+    this.assigneeEditingId = null;
+    this.assigneeQuery = '';
+    this.assigneeHits = [];
+    this.assigneeSearching = false;
+    this.cdr.detectChanges();
+  }
+
+  onAssigneeQueryChange(value: string): void {
+    this.assigneeQuery = value;
+    if (this.assigneeSearchTimer) clearTimeout(this.assigneeSearchTimer);
+    const q = value.trim();
+    if (q.length < 2) {
+      this.assigneeHits = [];
+      this.assigneeSearching = false;
+      this.cdr.detectChanges();
+      return;
+    }
+    this.assigneeSearching = true;
+    this.assigneeSearchTimer = setTimeout(() => void this.searchAssignees(q), 280);
+  }
+
+  async clearPasscodeAssignee(passcode: LockPasscode): Promise<void> {
+    await this.savePasscodeAssignee(passcode.id, null);
+  }
+
+  async pickPasscodeAssignee(passcodeId: number, user: TenantUser): Promise<void> {
+    await this.savePasscodeAssignee(passcodeId, user.id);
+  }
+
+  private async searchAssignees(q: string): Promise<void> {
+    try {
+      const page = await this.usersApi.searchByName(q, 20);
+      if (this.assigneeQuery.trim() !== q) return;
+      this.assigneeHits = page.data ?? [];
+    } catch {
+      this.assigneeHits = [];
+    } finally {
+      this.assigneeSearching = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  private async savePasscodeAssignee(
+    passcodeId: number,
+    assignedUserId: number | null,
+  ): Promise<void> {
+    this.assigneeSavingId = passcodeId;
+    this.cdr.detectChanges();
+    try {
+      const updated = await this.passcodesApi.assignUser(passcodeId, assignedUserId);
+      this.passcodes = this.passcodes.map((p) => (p.id === passcodeId ? { ...p, ...updated } : p));
+      this.closeAssigneeEditor();
+      this.snackbar.show(this.translate.instant('ROOM_DETAIL_PASSCODE_ASSIGNEE_SAVED'), 'success');
+    } catch (e: unknown) {
+      const m = (e as { error?: { message?: string } })?.error?.message;
+      this.snackbar.show(
+        typeof m === 'string' ? m : this.translate.instant('REQUEST_FAILED'),
+        'error',
+      );
+    } finally {
+      this.assigneeSavingId = null;
+      this.cdr.detectChanges();
+    }
   }
 
   isHighlightedLock(id?: number): boolean {
@@ -295,6 +384,14 @@ export class RoomDetailPage implements OnInit, OnDestroy {
         this.unlocks = [];
         this.unlocksAvailable = false;
       }
+
+      try {
+        this.passcodes = await this.passcodesApi.listByRoom(this.roomId, true);
+        this.passcodesAvailable = true;
+      } catch {
+        this.passcodes = [];
+        this.passcodesAvailable = false;
+      }
     } catch (e: unknown) {
       const m = (e as { error?: { message?: string } })?.error?.message;
       this.snackbar.show(
@@ -312,6 +409,18 @@ export class RoomDetailPage implements OnInit, OnDestroy {
           });
         });
       }
+    }
+  }
+
+  formatPasscodeDate(ms?: number | null): string {
+    if (!ms) return '—';
+    try {
+      return new Date(ms).toLocaleString(this.isRTL ? 'ar' : 'en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+    } catch {
+      return '—';
     }
   }
 

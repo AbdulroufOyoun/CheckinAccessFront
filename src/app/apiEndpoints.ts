@@ -289,6 +289,22 @@ export class Apiendpointd {
     return `${this.locks}/${id}`;
   }
 
+  public static roomPasscodes(roomId: number | string): string {
+    return `${this.mianUrl}rooms/${roomId}/passcodes`;
+  }
+
+  public static lockPasscodes(lockId: number | string): string {
+    return `${this.locks}/${lockId}/passcodes`;
+  }
+
+  public static get passcodes(): string {
+    return this.mianUrl + 'passcodes';
+  }
+
+  public static passcodeById(id: number | string): string {
+    return `${this.passcodes}/${id}`;
+  }
+
   public static propertyLocks(type: string, id: number | string): string {
     return `${this.mianUrl}properties/${type}/${id}/locks`;
   }
