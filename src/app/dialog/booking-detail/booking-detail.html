@@ -22,6 +22,12 @@
   </div>
   }
 
+  @if (!loading && booking && status === 'ended' && !isDeleted) {
+  <div class="bd__ended-notice" role="note">
+    {{ 'BOOK_DETAIL_ENDED_NOTICE' | translate }}
+  </div>
+  }
+
   @if (loading) {
   <div class="bd__loading" aria-busy="true">
     <div class="bd__skel"></div>
@@ -178,9 +184,88 @@
     </section>
 
     <section class="bd__section">
-      <h3>{{ 'BOOK_DETAIL_PERIODS' | translate }}</h3>
+      <div class="bd__section-head">
+        <h3>{{ 'BOOK_DETAIL_PERIODS' | translate }}</h3>
+        @if (canEditSchedule && !editingSchedule && periods.length) {
+        <button type="button" class="bd__ghost" (click)="startEditSchedule()">
+          {{ 'BOOK_DETAIL_EDIT_SCHEDULE' | translate }}
+        </button>
+        }
+      </div>
+
       @if (!periods.length) {
       <p class="bd__muted">{{ 'BOOK_DETAIL_NO_PERIODS' | translate }}</p>
+      } @else if (editingSchedule) {
+      <div class="bd__schedule-edit">
+        <div class="bd__schedule-grid">
+          <label>
+            <span>{{ 'BOOK_COL_DATES' | translate }}</span>
+            <input type="date" [(ngModel)]="scheduleDraft.check_in_date" name="bdCheckIn" />
+          </label>
+          <label>
+            <span>{{ 'BOOK_DETAIL_CHECK_OUT' | translate }}</span>
+            <input type="date" [(ngModel)]="scheduleDraft.check_out_date" name="bdCheckOut"
+              [min]="scheduleDraft.check_in_date" />
+          </label>
+        </div>
+
+        <label class="bd__check">
+          <input type="checkbox" [(ngModel)]="scheduleDraft.time_scheduled" name="bdTimed" />
+          <span>{{ 'BOOK_DETAIL_HOURLY' | translate }}</span>
+        </label>
+
+        @if (scheduleDraft.time_scheduled) {
+        <div class="bd__schedule-grid bd__schedule-grid--times">
+          <label>
+            <span>{{ 'BOOK_DETAIL_START_TIME' | translate }}</span>
+            <app-time-picker [(ngModel)]="scheduleDraft.start_time" name="bdStart"
+              [invalid]="scheduleTimeInvalid" />
+          </label>
+          <label>
+            <span>{{ 'BOOK_DETAIL_END_TIME' | translate }}</span>
+            <app-time-picker [(ngModel)]="scheduleDraft.end_time" name="bdEnd"
+              [invalid]="scheduleTimeInvalid" />
+          </label>
+        </div>
+        }
+
+        <div class="bd__flags">
+          <label class="bd__check">
+            <input type="checkbox" [(ngModel)]="scheduleDraft.weekends_included" name="bdWeekends" />
+            <span>{{ 'BOOK_DETAIL_WEEKENDS' | translate }}</span>
+          </label>
+          <label class="bd__check">
+            <input type="checkbox" [(ngModel)]="scheduleDraft.gregorian_holidays_included" name="bdGreg" />
+            <span>{{ 'BOOK_DETAIL_GREG_HOL' | translate }}</span>
+          </label>
+          <label class="bd__check">
+            <input type="checkbox" [(ngModel)]="scheduleDraft.islamic_holidays_included" name="bdIsl" />
+            <span>{{ 'BOOK_DETAIL_ISL_HOL' | translate }}</span>
+          </label>
+        </div>
+
+        <div class="bd__weekdays">
+          <span class="bd__weekdays-label">{{ 'BOOK_DETAIL_EXCLUDED_DAYS' | translate }}</span>
+          <div class="bd__weekday-chips">
+            @for (key of weekdayKeys; track $index; let day = $index) {
+            <button type="button" class="bd__weekday" [class.is-on]="isExcludedDraft(day)"
+              (click)="toggleExcludedWeekday(day)">
+              {{ key | translate }}
+            </button>
+            }
+          </div>
+        </div>
+
+        <div class="bd__schedule-actions">
+          <button type="button" class="bd__ghost" [disabled]="scheduleBusy" (click)="cancelEditSchedule()">
+            {{ 'CANCEL' | translate }}
+          </button>
+          <button type="button" class="bd__save-access" [disabled]="scheduleBusy || !scheduleDirty || scheduleTimeInvalid"
+            (click)="saveSchedule()">
+            {{ scheduleBusy ? ('SAVING' | translate) : ('BOOK_DETAIL_SAVE_SCHEDULE' | translate) }}
+          </button>
+        </div>
+      </div>
       } @else {
       @for (p of periods; track p.id || $index; let i = $index) {
       <article class="bd__period">
@@ -219,6 +304,26 @@
         </dl>
       </article>
       }
+      }
+    </section>
+
+    <section class="bd__section">
+      <h3>{{ 'BOOK_DETAIL_ACTIVITY' | translate }}</h3>
+      @if (!activityLogs.length) {
+      <p class="bd__muted">{{ 'BOOK_DETAIL_NO_ACTIVITY' | translate }}</p>
+      } @else {
+      <ol class="bd__timeline">
+        @for (log of activityLogs; track log.id) {
+        <li>
+          <strong>{{ activityLabel(log.action) }}</strong>
+          <span>{{ activityAdminName(log) }}</span>
+          @if (activitySummary(log); as summary) {
+          <span>{{ summary }}</span>
+          }
+          <time>{{ formatDateTime(log.created_at) }}</time>
+        </li>
+        }
+      </ol>
       }
     </section>
 

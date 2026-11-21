@@ -186,8 +186,8 @@
               }
             </span>
             <small class="rd-passcode-assignee">
-              @if (p.assigned_user?.name) {
-                {{ 'ROOM_DETAIL_PASSCODE_ASSIGNED_TO' | translate:{ name: p.assigned_user.name } }}
+              @if (p.assigned_user?.name; as assigneeName) {
+                {{ 'ROOM_DETAIL_PASSCODE_ASSIGNED_TO' | translate:{ name: assigneeName } }}
               } @else {
                 {{ 'ROOM_DETAIL_PASSCODE_UNASSIGNED' | translate }}
               }

@@ -291,7 +291,7 @@ export class ReservationsPageComponent implements OnInit, OnDestroy {
       status = 'cancelled';
     } else if (b.on_hold) {
       status = 'paused';
-    } else if (this.isBookingEnded(period?.check_out_date)) {
+    } else if (b.is_ended || this.isBookingEnded(period?.check_out_date)) {
       status = 'ended';
     }
 

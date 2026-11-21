@@ -775,7 +775,7 @@ export class UserDetailPage implements OnInit, OnDestroy {
 
       statusKey = 'USR_BOOKING_HOLD';
 
-    } else if (period?.check_out_date && period.check_out_date < today) {
+    } else if (b.is_ended || (period?.check_out_date && period.check_out_date < today)) {
 
       status = 'ended';
 

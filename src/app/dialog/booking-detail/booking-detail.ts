@@ -6,6 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   Booking,
+  BookingActivityLog,
   BookingOccupant,
   BookingOccupantEvent,
   BookingPeriod,
@@ -20,6 +21,7 @@ import { TenantUser, UsersService } from '../../services/users.service';
 import { BookingAccessExtras } from '../../bookings/booking-access-extras/booking-access-extras';
 import { BookingExtraPick, bookingExtraKey } from '../../bookings/booking-extra-unit';
 import { LocaleService } from '../../services/locale.service';
+import { TimePicker } from '../../shared/time-picker/time-picker';
 import { Subject } from 'rxjs';
 
 export interface BookingDetailDialogData {
@@ -27,10 +29,22 @@ export interface BookingDetailDialogData {
   preview?: Booking | null;
 }
 
+interface ScheduleDraft {
+  check_in_date: string;
+  check_out_date: string;
+  time_scheduled: boolean;
+  start_time: string;
+  end_time: string;
+  weekends_included: boolean;
+  gregorian_holidays_included: boolean;
+  islamic_holidays_included: boolean;
+  excluded_weekdays: number[];
+}
+
 @Component({
   selector: 'app-booking-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, TranslateModule, BookingAccessExtras],
+  imports: [CommonModule, FormsModule, MatDialogModule, TranslateModule, BookingAccessExtras, TimePicker],
   templateUrl: './booking-detail.html',
   styleUrl: './booking-detail.css',
 })
@@ -51,13 +65,16 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
   navigating = false;
   occupantBusy = false;
   unitsBusy = false;
+  scheduleBusy = false;
+  editingSchedule = false;
   isRTL = false;
   booking: Booking | null = null;
   users: TenantUser[] = [];
   occupantQuery = '';
   accessExtrasDraft: BookingExtraPick[] = [];
+  scheduleDraft: ScheduleDraft = this.emptyScheduleDraft();
 
-  private readonly weekdayKeys = [
+  readonly weekdayKeys = [
     'BOOK_DETAIL_WD_SUN',
     'BOOK_DETAIL_WD_MON',
     'BOOK_DETAIL_WD_TUE',
@@ -76,6 +93,7 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
     this.loading = !this.booking;
     if (this.booking) {
       this.syncAccessDraftFromBooking();
+      this.syncScheduleDraftFromBooking();
     }
     void this.load();
     void this.loadUsers();
@@ -86,15 +104,20 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  get status(): 'active' | 'paused' | 'cancelled' {
+  get status(): 'active' | 'paused' | 'cancelled' | 'ended' {
     if (!this.booking) return 'active';
     if (this.booking.cancelled) return 'cancelled';
     if (this.booking.on_hold) return 'paused';
+    if (this.booking.is_ended || this.isCalendarEnded()) return 'ended';
     return 'active';
   }
 
   get isDeleted(): boolean {
     return !!this.booking?.deleted_at;
+  }
+
+  get isViewOnly(): boolean {
+    return this.isDeleted || this.status === 'cancelled' || this.status === 'ended';
   }
 
   get occupants(): BookingOccupant[] {
@@ -103,6 +126,10 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
 
   get occupantEvents(): BookingOccupantEvent[] {
     return this.booking?.occupant_events || this.booking?.occupantEvents || [];
+  }
+
+  get activityLogs(): BookingActivityLog[] {
+    return this.booking?.activity_logs || [];
   }
 
   get roomCapacity(): number {
@@ -114,7 +141,11 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
   }
 
   get canEditOccupants(): boolean {
-    return !this.isDeleted && this.status === 'active';
+    return !this.isViewOnly && this.status === 'active';
+  }
+
+  get canEditSchedule(): boolean {
+    return !this.isViewOnly && (this.status === 'active' || this.status === 'paused');
   }
 
   get occupantHits(): TenantUser[] {
@@ -149,7 +180,34 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
   }
 
   get canEditAccess(): boolean {
-    return !this.isDeleted && this.status === 'active';
+    return !this.isViewOnly && this.status === 'active';
+  }
+
+  get scheduleDirty(): boolean {
+    const p = this.periods[0];
+    if (!p) return false;
+    const times = this.periodTimes(p);
+    const start = this.fmtTime(times[0]?.start_time) || '09:00';
+    const end = this.fmtTime(times[0]?.end_time) || '17:00';
+    const excluded = this.excludedWeekdayCodes(p);
+    const d = this.scheduleDraft;
+    return (
+      d.check_in_date !== String(p.check_in_date || '').slice(0, 10) ||
+      d.check_out_date !== String(p.check_out_date || '').slice(0, 10) ||
+      d.time_scheduled !== !!p.time_scheduled ||
+      (d.time_scheduled && (d.start_time !== start || d.end_time !== end)) ||
+      d.weekends_included !== !!p.weekends_included ||
+      d.gregorian_holidays_included !== !!p.gregorian_holidays_included ||
+      d.islamic_holidays_included !== !!p.islamic_holidays_included ||
+      d.excluded_weekdays.join(',') !== excluded.join(',')
+    );
+  }
+
+  get scheduleTimeInvalid(): boolean {
+    if (!this.scheduleDraft.time_scheduled) return false;
+    const start = this.scheduleDraft.start_time;
+    const end = this.scheduleDraft.end_time;
+    return !start || !end || start >= end;
   }
 
   get accessDraftDirty(): boolean {
@@ -250,19 +308,111 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
   }
 
   excludedWeekdays(period: BookingPeriod): string {
-    const rows =
-      (
-        period as BookingPeriod & {
-          excluded_weekdays?: Array<{ weekday: number }>;
-          excludedWeekdays?: Array<{ weekday: number }>;
-        }
-      ).excluded_weekdays ||
-      (period as BookingPeriod & { excludedWeekdays?: Array<{ weekday: number }> }).excludedWeekdays ||
-      [];
-    if (!rows.length) return this.translate.instant('BOOK_DETAIL_NO_EXCLUSIONS');
-    return rows
-      .map((r) => this.translate.instant(this.weekdayKeys[r.weekday] || 'BOOK_DETAIL_WD_SUN'))
+    const codes = this.excludedWeekdayCodes(period);
+    if (!codes.length) return this.translate.instant('BOOK_DETAIL_NO_EXCLUSIONS');
+    return codes
+      .map((weekday) => this.translate.instant(this.weekdayKeys[weekday] || 'BOOK_DETAIL_WD_SUN'))
       .join(' · ');
+  }
+
+  excludedWeekdayCodes(period: BookingPeriod): number[] {
+    const rows: Array<number | { weekday?: number }> =
+      period.excluded_weekdays || period.excludedWeekdays || [];
+    return rows
+      .map((r) => (typeof r === 'number' ? r : Number(r.weekday)))
+      .filter((n) => Number.isFinite(n))
+      .sort((a, b) => a - b);
+  }
+
+  startEditSchedule(): void {
+    if (!this.canEditSchedule) return;
+    this.syncScheduleDraftFromBooking();
+    this.editingSchedule = true;
+    this.cdr.detectChanges();
+  }
+
+  cancelEditSchedule(): void {
+    this.editingSchedule = false;
+    this.syncScheduleDraftFromBooking();
+    this.cdr.detectChanges();
+  }
+
+  toggleExcludedWeekday(day: number): void {
+    const set = new Set(this.scheduleDraft.excluded_weekdays);
+    if (set.has(day)) set.delete(day);
+    else set.add(day);
+    this.scheduleDraft.excluded_weekdays = [...set].sort((a, b) => a - b);
+  }
+
+  isExcludedDraft(day: number): boolean {
+    return this.scheduleDraft.excluded_weekdays.includes(day);
+  }
+
+  async saveSchedule(): Promise<void> {
+    if (!this.booking || !this.canEditSchedule || this.scheduleBusy || !this.scheduleDirty) return;
+    if (this.scheduleTimeInvalid) {
+      this.snackbar.show(this.translate.instant('BOOK_DETAIL_TIME_INVALID'), 'error');
+      return;
+    }
+    if (this.scheduleDraft.check_out_date < this.scheduleDraft.check_in_date) {
+      this.snackbar.show(this.translate.instant('BOOK_DETAIL_DATES_INVALID'), 'error');
+      return;
+    }
+
+    this.scheduleBusy = true;
+    try {
+      const body = {
+        check_in_date: this.scheduleDraft.check_in_date,
+        check_out_date: this.scheduleDraft.check_out_date,
+        time_scheduled: this.scheduleDraft.time_scheduled,
+        period_times: this.scheduleDraft.time_scheduled
+          ? [
+              {
+                start_time: this.scheduleDraft.start_time,
+                end_time: this.scheduleDraft.end_time,
+              },
+            ]
+          : [],
+        weekends_included: this.scheduleDraft.weekends_included,
+        gregorian_holidays_included: this.scheduleDraft.gregorian_holidays_included,
+        islamic_holidays_included: this.scheduleDraft.islamic_holidays_included,
+        excluded_weekdays: this.scheduleDraft.excluded_weekdays,
+      };
+      const res = await this.bookings.reschedule(this.data.bookingId, body);
+      this.booking = res.data || this.booking;
+      this.syncAccessDraftFromBooking();
+      this.syncScheduleDraftFromBooking();
+      this.editingSchedule = false;
+      this.snackbar.show(this.translate.instant('BOOK_DETAIL_RESCHEDULE_OK'), 'success');
+    } catch (e: unknown) {
+      this.snackbar.show(this.err(e), 'error');
+    } finally {
+      this.scheduleBusy = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  activityLabel(action: string): string {
+    const map: Record<string, string> = {
+      created: 'BOOK_ACTIVITY_CREATED',
+      extended: 'BOOK_ACTIVITY_EXTENDED',
+      rescheduled: 'BOOK_ACTIVITY_RESCHEDULED',
+      cancelled: 'BOOK_ACTIVITY_CANCELLED',
+      held: 'BOOK_ACTIVITY_HELD',
+      resumed: 'BOOK_ACTIVITY_RESUMED',
+    };
+    return this.translate.instant(map[action] || 'BOOK_ACTIVITY_GENERIC', { action });
+  }
+
+  activityAdminName(log: BookingActivityLog): string {
+    return log.admin?.name || (log.admin_id ? `#${log.admin_id}` : this.translate.instant('BOOK_ACTIVITY_SYSTEM'));
+  }
+
+  activitySummary(log: BookingActivityLog): string {
+    const after = log.after as { periods?: Array<{ check_in_date?: string; check_out_date?: string }> } | null;
+    const period = after?.periods?.[0];
+    if (!period?.check_in_date || !period?.check_out_date) return '';
+    return `${this.formatDate(period.check_in_date)} → ${this.formatDate(period.check_out_date)}`;
   }
 
   lockLabel(lock: { id: number; lockName?: string; lockAlias?: string; lockMac?: string }): string {
@@ -465,6 +615,7 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
       const res = await this.bookings.show(this.data.bookingId);
       this.booking = res.data || this.booking;
       this.syncAccessDraftFromBooking();
+      this.syncScheduleDraftFromBooking();
       if (!this.booking) {
         this.snackbar.show(this.translate.instant('BOOK_DETAIL_NOT_FOUND'), 'error');
         this.dialogRef.close();
@@ -520,6 +671,46 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
       }
     }
     this.accessExtrasDraft = draft.filter((p) => Number.isFinite(p.unit_id));
+  }
+
+  private syncScheduleDraftFromBooking(): void {
+    const p = this.periods[0];
+    if (!p) {
+      this.scheduleDraft = this.emptyScheduleDraft();
+      return;
+    }
+    const times = this.periodTimes(p);
+    this.scheduleDraft = {
+      check_in_date: String(p.check_in_date || '').slice(0, 10),
+      check_out_date: String(p.check_out_date || '').slice(0, 10),
+      time_scheduled: !!p.time_scheduled,
+      start_time: this.fmtTime(times[0]?.start_time) || '09:00',
+      end_time: this.fmtTime(times[0]?.end_time) || '17:00',
+      weekends_included: p.weekends_included !== false,
+      gregorian_holidays_included: p.gregorian_holidays_included !== false,
+      islamic_holidays_included: p.islamic_holidays_included !== false,
+      excluded_weekdays: this.excludedWeekdayCodes(p),
+    };
+  }
+
+  private emptyScheduleDraft(): ScheduleDraft {
+    return {
+      check_in_date: '',
+      check_out_date: '',
+      time_scheduled: false,
+      start_time: '09:00',
+      end_time: '17:00',
+      weekends_included: true,
+      gregorian_holidays_included: true,
+      islamic_holidays_included: true,
+      excluded_weekdays: [],
+    };
+  }
+
+  private isCalendarEnded(): boolean {
+    const checkout = String(this.periods[0]?.check_out_date || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkout)) return false;
+    return checkout < new Date().toISOString().slice(0, 10);
   }
 
   private unitExtraKey(unit: BookingUnit): string | null {

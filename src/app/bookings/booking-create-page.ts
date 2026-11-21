@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 import { BookingsService, CreateBookingPeriodPayload } from '../services/bookings.service';
@@ -59,7 +59,7 @@ interface PeriodDraft {
 @Component({
   selector: 'app-booking-create-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, TimePicker, BookingAccessExtras, EntityLabelPipe],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, TimePicker, BookingAccessExtras, EntityLabelPipe],
   templateUrl: './booking-create-page.html',
   styleUrls: ['./booking-create-page.css', '../shared/room-suite-layout.css'],
 })
@@ -253,6 +253,25 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     this.selectedRooms = [];
   }
 
+  get hasRoomFilters(): boolean {
+    return (
+      this.buildingFilter != null ||
+      !!this.roomSearch.trim() ||
+      this.statusFilter !== 'available'
+    );
+  }
+
+  clearRoomFilters(): void {
+    const buildingChanged = this.buildingFilter != null;
+    this.buildingFilter = null;
+    this.roomSearch = '';
+    this.statusFilter = 'available';
+    if (buildingChanged) {
+      void this.reloadRooms();
+    }
+    this.cdr.detectChanges();
+  }
+
   get canSave(): boolean {
     return (
       this.canGoStep2 &&
@@ -327,13 +346,14 @@ export class BookingCreatePage implements OnInit, OnDestroy {
 
   get activeScenarioLabel(): string {
     if (!this.activeScenarioId) return '';
-    const s = this.scenarios.find((x) => x.id === this.activeScenarioId);
+    const s = this.scenarios.find((x) => Number(x.id) === Number(this.activeScenarioId));
     if (!s) return '';
     const name = this.isRTL && s.name_ar?.trim() ? s.name_ar.trim() : s.name;
+    const roomCount = this.normalizeScenarioRoomIds(s.room_ids).length;
     const scope =
       s.room_scope === 'all'
         ? this.translate.instant('BOOK_SC_SCOPE_ALL')
-        : this.translate.instant('BOOK_SC_ROOMS_COUNT', { n: s.room_ids?.length ?? 0 });
+        : this.translate.instant('BOOK_SC_ROOMS_COUNT', { n: roomCount });
     return this.translate.instant('BOOK_SCENARIO_ACTIVE', { name, scope });
   }
 
@@ -435,12 +455,18 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     this.scheduleRoomsPrefetch();
   }
 
-  onScenarioChange(id: number | null): void {
-    this.activeScenarioId = id;
-    this.applyScenario(id);
+  onScenarioChange(rawId: number | string | null): void {
+    const id = rawId == null || rawId === '' ? null : Number(rawId);
+    this.activeScenarioId = id != null && Number.isFinite(id) ? id : null;
+    this.applyScenario(this.activeScenarioId);
     this.clearSelectedRooms();
-    this.roomsCacheKey = null;
-    this.scheduleRoomsPrefetch();
+
+    if (!this.activeScenarioId || this.scenarioRoomScope !== 'selected' || this.scenarioRoomIds.size === 0) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.applyScenarioRoomSelection(true);
     this.cdr.detectChanges();
   }
 
@@ -450,16 +476,83 @@ export class BookingCreatePage implements OnInit, OnDestroy {
       this.scenarioRoomIds = new Set();
       return;
     }
-    const scenario = this.scenarios.find((s) => s.id === id);
+    const scenario = this.scenarios.find((s) => Number(s.id) === Number(id));
     if (!scenario) {
       this.scenarioRoomScope = 'all';
       this.scenarioRoomIds = new Set();
       return;
     }
-    this.scenarioRoomScope = scenario.room_scope;
-    this.scenarioRoomIds = new Set(
-      (scenario.room_ids ?? []).map((roomId) => Number(roomId)).filter((roomId) => roomId > 0),
-    );
+    this.scenarioRoomScope = scenario.room_scope === 'selected' ? 'selected' : 'all';
+    this.scenarioRoomIds = new Set(this.normalizeScenarioRoomIds(scenario.room_ids));
+  }
+
+  private normalizeScenarioRoomIds(raw: unknown): number[] {
+    if (raw == null) return [];
+    let list: unknown[] = [];
+    if (Array.isArray(raw)) {
+      list = raw;
+    } else if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw) as unknown;
+        list = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        list = [];
+      }
+    } else if (typeof raw === 'object') {
+      list = Object.values(raw as Record<string, unknown>);
+    }
+    return list
+      .map((roomId) => Number(roomId))
+      .filter((roomId) => Number.isFinite(roomId) && roomId > 0);
+  }
+
+  /**
+   * On step 2: select all scenario rooms if every one is available;
+   * otherwise clear selection and report blocked rooms.
+   */
+  private applyScenarioRoomSelection(notify: boolean): boolean {
+    if (this.scenarioRoomScope !== 'selected' || this.scenarioRoomIds.size === 0) {
+      return false;
+    }
+
+    const rooms = this.availability?.rooms || [];
+    const byId = new Map(rooms.map((room) => [Number(room.id), room]));
+    const available: RoomStatusItem[] = [];
+    const blockedLabels: string[] = [];
+
+    for (const roomId of this.scenarioRoomIds) {
+      const room = byId.get(roomId);
+      if (room && room.status === 'available') {
+        available.push(room);
+        continue;
+      }
+      const label = room
+        ? room.number || room.name || `#${room.id}`
+        : `#${roomId}`;
+      blockedLabels.push(label);
+    }
+
+    if (blockedLabels.length) {
+      this.selectedRooms = [];
+      if (notify) {
+        this.snackbar.show(
+          this.translate.instant('BOOK_SCENARIO_ROOMS_BLOCKED', {
+            rooms: blockedLabels.join(' · '),
+          }),
+          'error',
+        );
+      }
+      return false;
+    }
+
+    this.selectedRooms = available;
+    if (notify) {
+      this.snackbar.show(
+        this.translate.instant('BOOK_SCENARIO_ROOMS_SELECTED', { n: available.length }),
+        'success',
+      );
+    }
+    return true;
   }
 
   toggleExcludedDay(period: PeriodDraft, code: number): void {
@@ -514,6 +607,7 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     }
 
     if (this.roomsReady) {
+      this.resetScenarioOnEnterRooms();
       this.step = 2;
       this.cdr.detectChanges();
       return;
@@ -525,6 +619,7 @@ export class BookingCreatePage implements OnInit, OnDestroy {
       try {
         const ok = await this.prefetchPromise;
         if (ok && this.roomsReady) {
+          this.resetScenarioOnEnterRooms();
           this.step = 2;
           return;
         }
@@ -540,11 +635,22 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     try {
       const ok = await this.fetchRoomsForCurrentCriteria({ notifyEmpty: true });
       if (ok) {
+        this.resetScenarioOnEnterRooms();
         this.step = 2;
       }
     } finally {
       this.loadingRooms = false;
       this.cdr.detectChanges();
+    }
+  }
+
+  /** Entering rooms step starts without a scenario; keep deep-link room pick if any. */
+  private resetScenarioOnEnterRooms(): void {
+    this.activeScenarioId = null;
+    this.scenarioRoomScope = 'all';
+    this.scenarioRoomIds = new Set();
+    if (!this.deepLinkHandled) {
+      this.clearSelectedRooms();
     }
   }
 
@@ -555,6 +661,10 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     try {
       await this.loadRoomAvailability();
       this.roomsCacheKey = this.buildRoomsQueryKey();
+      // Keep scenario filter, but force re-pick — availability may have changed.
+      if (this.scenarioRoomScope === 'selected' && this.scenarioRoomIds.size > 0) {
+        this.applyScenarioRoomSelection(true);
+      }
     } catch (e: unknown) {
       this.snackbar.show(this.err(e), 'error');
     } finally {
@@ -601,9 +711,9 @@ export class BookingCreatePage implements OnInit, OnDestroy {
 
     const idx = this.selectedRooms.findIndex((r) => r.id === room.id);
     if (idx >= 0) {
-      this.selectedRooms = [];
+      this.selectedRooms = this.selectedRooms.filter((r) => r.id !== room.id);
     } else {
-      this.selectedRooms = [room];
+      this.selectedRooms = [...this.selectedRooms, room];
     }
 
     const cap = this.roomCapacity;
@@ -987,22 +1097,39 @@ export class BookingCreatePage implements OnInit, OnDestroy {
 
   private async loadLists(): Promise<void> {
     this.loadingLists = true;
-    try {
-      const [usersPage, buildings, scenariosRes] = await Promise.all([
-        this.usersApi.list(200),
-        this.roomStatusApi.getFilterBuildings(),
-        this.scenariosApi.list(true),
-      ]);
-      this.users = usersPage.data || [];
-      this.buildings = buildings.map((b) => ({ id: b.id, name: b.name }));
-      this.scenarios = scenariosRes.data ?? [];
-    } catch {
+    let hadError = false;
+
+    const scenariosTask = this.scenariosApi
+      .list(true)
+      .then((res) => {
+        this.scenarios = res.data ?? [];
+      })
+      .catch(() => {
+        this.scenarios = [];
+        hadError = true;
+      });
+
+    const usersBuildingsTask = Promise.all([
+      this.usersApi.list(200),
+      this.roomStatusApi.getFilterBuildings(),
+    ])
+      .then(([usersPage, buildings]) => {
+        this.users = usersPage.data || [];
+        this.buildings = buildings.map((b) => ({ id: b.id, name: b.name }));
+      })
+      .catch(() => {
+        hadError = true;
+      });
+
+    await Promise.all([scenariosTask, usersBuildingsTask]);
+
+    if (hadError) {
       this.snackbar.show(this.translate.instant('REQUEST_FAILED'), 'error');
-    } finally {
-      this.loadingLists = false;
-      void this.tryApplyPendingUser();
-      this.cdr.detectChanges();
     }
+
+    this.loadingLists = false;
+    void this.tryApplyPendingUser();
+    this.cdr.detectChanges();
   }
 
   private tryApplyPendingUser(): void {

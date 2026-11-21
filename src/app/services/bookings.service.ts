@@ -51,6 +51,28 @@ export interface BookingOccupantEvent {
   user?: { id: number; name?: string; email?: string; mobile?: string } | null;
 }
 
+export interface BookingActivityLog {
+  id: number;
+  booking_id?: number;
+  admin_id?: number | null;
+  action: string;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  created_at?: string | null;
+  admin?: { id: number; name?: string; email?: string } | null;
+}
+
+export interface RescheduleBookingPayload {
+  check_in_date: string;
+  check_out_date: string;
+  time_scheduled?: boolean;
+  period_times?: Array<{ start_time: string; end_time: string }>;
+  weekends_included?: boolean;
+  gregorian_holidays_included?: boolean;
+  islamic_holidays_included?: boolean;
+  excluded_weekdays?: number[];
+}
+
 export interface BookingUnit {
   id?: number;
   room_id?: number | null;
@@ -86,6 +108,7 @@ export interface Booking {
   user_id: number;
   cancelled?: boolean;
   on_hold?: boolean;
+  is_ended?: boolean;
   created_at?: string;
   deleted_at?: string | null;
   user?: { id: number; name?: string; email?: string; mobile?: string } | null;
@@ -97,6 +120,7 @@ export interface Booking {
   occupants?: BookingOccupant[];
   occupant_events?: BookingOccupantEvent[];
   occupantEvents?: BookingOccupantEvent[];
+  activity_logs?: BookingActivityLog[];
   room_capacity?: number;
   active_occupant_count?: number;
 }
@@ -298,6 +322,10 @@ export class BookingsService {
 
   resume(id: number): Promise<ApiResponse<unknown>> {
     return this.api.post(Apiendpointd.bookingResume(id));
+  }
+
+  reschedule(id: number, body: RescheduleBookingPayload): Promise<ApiResponse<Booking>> {
+    return this.api.post(Apiendpointd.bookingReschedule(id), body);
   }
 
   remove(id: number): Promise<ApiResponse<unknown>> {

@@ -486,6 +486,10 @@ export class Apiendpointd {
     return `${this.bookings}/${id}/resume`;
   }
 
+  public static bookingReschedule(id: number | string): string {
+    return `${this.bookings}/${id}/reschedule`;
+  }
+
   public static bookingAssignLocks(id: number | string): string {
     return `${this.bookings}/${id}/assign-locks`;
   }

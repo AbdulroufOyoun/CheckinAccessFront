@@ -61,26 +61,6 @@
   } @else {
   <section class="bc-panel">
     @if (step === 1) {
-    @if (scenarios.length) {
-    <section class="bc-scenario">
-      <label class="bc-field">
-        <span>{{ 'BOOK_SCENARIO_APPLY' | translate }}</span>
-        <select [ngModel]="activeScenarioId" (ngModelChange)="onScenarioChange($event)" name="bookingScenario">
-          <option [ngValue]="null">{{ 'BOOK_SCENARIO_NONE' | translate }}</option>
-          @for (s of scenarios; track s.id) {
-          <option [ngValue]="s.id">
-            {{ isRTL && s.name_ar ? s.name_ar : s.name }}
-            —
-            {{ s.room_scope === 'all' ? ('BOOK_SC_SCOPE_ALL' | translate) : ('BOOK_SC_ROOMS_COUNT' | translate: { n: s.room_ids?.length || 0 }) }}
-          </option>
-          }
-        </select>
-      </label>
-      @if (activeScenarioLabel) {
-      <p class="bc-scenario__note">{{ activeScenarioLabel }}</p>
-      }
-    </section>
-    }
     <p class="bc-help bc-help--top">{{ 'BOOK_PERIODS_HINT' | translate }}</p>
 
     @for (p of periods; track p.id; let i = $index) {
@@ -288,6 +268,30 @@
       </div>
     </div>
     } @else {
+    <section class="bc-scenario">
+      @if (scenarios.length) {
+      <label class="bc-field">
+        <span>{{ 'BOOK_SCENARIO_APPLY' | translate }}</span>
+        <select [ngModel]="activeScenarioId" (ngModelChange)="onScenarioChange($event)" name="bookingScenario">
+          <option [ngValue]="null">{{ 'BOOK_SCENARIO_NONE' | translate }}</option>
+          @for (s of scenarios; track s.id) {
+          <option [ngValue]="s.id">
+            {{ isRTL && s.name_ar ? s.name_ar : s.name }}
+            —
+            {{ s.room_scope === 'all' ? ('BOOK_SC_SCOPE_ALL' | translate) : ('BOOK_SC_ROOMS_COUNT' | translate: { n: s.room_ids?.length || 0 }) }}
+          </option>
+          }
+        </select>
+      </label>
+      @if (activeScenarioLabel) {
+      <p class="bc-scenario__note">{{ activeScenarioLabel }}</p>
+      }
+      } @else {
+      <p class="bc-scenario__empty">{{ 'BOOK_SCENARIO_EMPTY' | translate }}</p>
+      <a routerLink="/BookingScenarios" class="bc-scenario__manage">{{ 'BOOK_SCENARIO_MANAGE' | translate }}</a>
+      }
+    </section>
+
     <div class="bc-room-filters">
       <div class="bc-field">
         <label>{{ 'building' | entityLabel }}</label>
@@ -302,11 +306,24 @@
         <label>{{ 'ROOM_STATUS_SEARCH' | translate }}</label>
         <input type="search" [(ngModel)]="roomSearch" [placeholder]="'ROOM_STATUS_SEARCH_PH' | translate" />
       </div>
-      <label class="bc-check bc-check--inline">
-        <input type="checkbox" [ngModel]="statusFilter === 'available'"
-          (ngModelChange)="statusFilter = $event ? 'available' : 'all'" />
-        <span>{{ 'BOOK_AVAILABLE_ONLY' | translate }}</span>
-      </label>
+      <div class="bc-room-filters__aside">
+        <label class="bc-check bc-check--inline">
+          <input type="checkbox" [ngModel]="statusFilter === 'available'"
+            (ngModelChange)="statusFilter = $event ? 'available' : 'all'" />
+          <span>{{ 'BOOK_AVAILABLE_ONLY' | translate }}</span>
+        </label>
+        @if (hasRoomFilters) {
+        <button type="button" class="bc-filter-clear" (click)="clearRoomFilters()"
+          [attr.aria-label]="'BOOK_FILTERS_CLEAR' | translate">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+          <span>{{ 'BOOK_FILTERS_CLEAR' | translate }}</span>
+        </button>
+        }
+      </div>
     </div>
 
     <div class="bc-kpis">
@@ -320,7 +337,12 @@
 
     @if (selectedRoomCount) {
     <div class="bc-selected-rooms">
-      <span>{{ 'BOOK_ROOMS_SELECTED' | translate: { n: selectedRoomCount } }}</span>
+      <div class="bc-selected-rooms__info">
+        <strong>{{ 'BOOK_ROOMS_SELECTED' | translate: { n: selectedRoomCount } }}</strong>
+        @if (activeScenarioLabel) {
+        <small>{{ activeScenarioLabel }}</small>
+        }
+      </div>
       <button type="button" class="bc-selected-rooms__clear" (click)="clearSelectedRooms()">
         {{ 'BOOK_ROOMS_CLEAR' | translate }}
       </button>
