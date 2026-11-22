@@ -577,6 +577,12 @@
   font-size: 0.8rem;
 }
 
+.bd__timeline-actor {
+  color: #1e3a5f !important;
+  font-weight: 600;
+  font-size: 0.82rem !important;
+}
+
 .bd__section--access {
   border: 1px solid #dbeafe;
   border-radius: 14px;

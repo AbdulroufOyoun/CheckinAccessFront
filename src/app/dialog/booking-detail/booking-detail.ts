@@ -400,12 +400,22 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
       cancelled: 'BOOK_ACTIVITY_CANCELLED',
       held: 'BOOK_ACTIVITY_HELD',
       resumed: 'BOOK_ACTIVITY_RESUMED',
+      units_assigned: 'BOOK_ACTIVITY_UNITS_ASSIGNED',
+      units_removed: 'BOOK_ACTIVITY_UNITS_REMOVED',
     };
     return this.translate.instant(map[action] || 'BOOK_ACTIVITY_GENERIC', { action });
   }
 
-  activityAdminName(log: BookingActivityLog): string {
-    return log.admin?.name || (log.admin_id ? `#${log.admin_id}` : this.translate.instant('BOOK_ACTIVITY_SYSTEM'));
+  activityAdminName(log: BookingActivityLog | BookingOccupantEvent): string {
+    return (
+      log.admin_name ||
+      log.admin?.name ||
+      (log.admin_id ? `#${log.admin_id}` : this.translate.instant('BOOK_ACTIVITY_SYSTEM'))
+    );
+  }
+
+  activityByLabel(log: BookingActivityLog | BookingOccupantEvent): string {
+    return this.translate.instant('BOOK_ACTIVITY_BY', { name: this.activityAdminName(log) });
   }
 
   activitySummary(log: BookingActivityLog): string {

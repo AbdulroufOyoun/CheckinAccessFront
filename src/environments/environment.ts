@@ -1,7 +1,10 @@
 export const environment = {
   production: false,
-  /** Laravel API port: 8000 = Herd (default), 8001 = Octane (run k6/start-octane.ps1) */
-  apiPort: 8000,
+  /**
+   * null/80 = Herd `*.test` on port 80.
+   * Set 8001 when using Octane (k6/start-octane.ps1). Avoid 8000 if XAMPP owns it.
+   */
+  apiPort: null as number | null,
   reverb: {
     key: 'checkinaccess-local-key',
     host: '127.0.0.1',

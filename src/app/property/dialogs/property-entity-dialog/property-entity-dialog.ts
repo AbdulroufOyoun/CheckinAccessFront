@@ -203,6 +203,82 @@ export class PropertyEntityDialog implements OnInit {
     this.dialogRef.updateSize('640px');
   }
 
+  private fieldStr(key: string): string {
+    return String(this.form[key] ?? '').trim();
+  }
+
+  private requireFields(fields: Array<{ key: string; messageKey: string }>): boolean {
+    for (const field of fields) {
+      if (!this.fieldStr(field.key)) {
+        this.snackbar.show(this.translate.instant(field.messageKey), 'error');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private validateEntityForm(): boolean {
+    const e = this.data.entity;
+    switch (e) {
+      case 'compound':
+      case 'building':
+        return this.requireFields([
+          { key: 'name', messageKey: 'PROP_NAME_REQUIRED' },
+          { key: 'number', messageKey: 'PROP_NUMBER_REQUIRED' },
+        ]);
+      case 'floor':
+        return this.requireFields([{ key: 'number', messageKey: 'PROP_NUMBER_REQUIRED' }]);
+      case 'suite':
+        return this.requireFields([
+          { key: 'name', messageKey: 'PROP_NAME_REQUIRED' },
+          { key: 'number', messageKey: 'PROP_NUMBER_REQUIRED' },
+        ]);
+      case 'room':
+        if (!this.fieldStr('number')) {
+          this.snackbar.show(this.translate.instant('PROP_NUMBER_REQUIRED'), 'error');
+          return false;
+        }
+        if (!this.form['room_type_id']) {
+          this.snackbar.show(this.translate.instant('PROP_ROOM_TYPE_REQUIRED'), 'error');
+          this.showNewRoomType = true;
+          return false;
+        }
+        if (!this.form['purpose']) {
+          this.snackbar.show(this.translate.instant('PROP_ROOM_PURPOSE_REQUIRED'), 'error');
+          return false;
+        }
+        return true;
+      case 'facility':
+        if (!this.fieldStr('name')) {
+          this.snackbar.show(this.translate.instant('PROP_NAME_REQUIRED'), 'error');
+          return false;
+        }
+        if (!this.form['facilitie_type_id']) {
+          this.snackbar.show(this.translate.instant('PROP_FACILITY_TYPE_REQUIRED'), 'error');
+          this.showNewFacilityType = true;
+          return false;
+        }
+        return true;
+      case 'gate':
+        return this.requireFields([
+          { key: 'name', messageKey: 'PROP_NAME_REQUIRED' },
+          { key: 'direction', messageKey: 'PROP_DIRECTION_REQUIRED' },
+        ]);
+      case 'parking':
+        return this.requireFields([
+          { key: 'name', messageKey: 'PROP_NAME_REQUIRED' },
+          { key: 'location', messageKey: 'PROP_LOCATION_REQUIRED' },
+        ]);
+      case 'elevator':
+        return this.requireFields([{ key: 'name', messageKey: 'PROP_NAME_REQUIRED' }]);
+      case 'room_type':
+      case 'facility_type':
+        return this.requireFields([{ key: 'name', messageKey: 'PROP_NAME_REQUIRED' }]);
+      default:
+        return true;
+    }
+  }
+
   private validateRoomDrafts(): boolean {
     if (!this.roomDrafts.length) {
       this.snackbar.show(this.translate.instant('PROP_ROOM_COUNT'), 'error');
@@ -302,7 +378,7 @@ export class PropertyEntityDialog implements OnInit {
   async save(): Promise<void> {
     if (this.saving || this.creatingType) return;
 
-    if (this.data.entity === 'lock' && !this.form['lockId']) {
+    if (this.data.entity === 'lock' && !String(this.form['lockId'] ?? '').trim()) {
       this.snackbar.show(this.translate.instant('LOCKS_LOCKID_REQUIRED'), 'error');
       return;
     }
@@ -310,20 +386,7 @@ export class PropertyEntityDialog implements OnInit {
       if (!this.validateRoomDrafts()) {
         return;
       }
-    } else if (this.data.entity === 'room') {
-      if (!this.form['room_type_id']) {
-        this.snackbar.show(this.translate.instant('PROP_ROOM_TYPE_REQUIRED'), 'error');
-        this.showNewRoomType = true;
-        return;
-      }
-      if (!this.form['purpose']) {
-        this.snackbar.show(this.translate.instant('PROP_ROOM_PURPOSE_REQUIRED'), 'error');
-        return;
-      }
-    }
-    if (this.data.entity === 'facility' && !this.form['facilitie_type_id']) {
-      this.snackbar.show(this.translate.instant('PROP_FACILITY_TYPE_REQUIRED'), 'error');
-      this.showNewFacilityType = true;
+    } else if (!this.validateEntityForm()) {
       return;
     }
 
@@ -417,14 +480,19 @@ export class PropertyEntityDialog implements OnInit {
           });
           break;
         }
+        const suiteRaw = this.form['suite_id'];
+        const suiteId =
+          suiteRaw === null || suiteRaw === undefined || suiteRaw === ''
+            ? null
+            : Number(suiteRaw);
         const body: Record<string, unknown> = {
-          number: this.form['number'],
-          name: this.form['name'] || null,
+          number: this.fieldStr('number'),
+          name: this.fieldStr('name') || null,
           capacity: Number(this.form['capacity']) || 1,
           room_type_id: Number(this.form['room_type_id']),
           purpose: this.form['purpose'],
           floor_id: this.form['floor_id'] ? Number(this.form['floor_id']) : null,
-          suite_id: this.form['suite_id'] ? Number(this.form['suite_id']) : null,
+          suite_id: Number.isFinite(suiteId as number) ? suiteId : null,
           building_id: this.form['building_id'] ? Number(this.form['building_id']) : null,
         };
         if (edit) await this.api.updateRoom(id, body);

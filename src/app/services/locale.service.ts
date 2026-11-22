@@ -22,6 +22,10 @@ export class LocaleService {
   }
 
   async use(lang: AppLang, persist = true): Promise<void> {
+    // Apply dir/lang immediately so shell RTL class stays in sync with onLangChange.
+    this.langSignal.set(lang);
+    this.applyDocument(lang);
+
     try {
       await firstValueFrom(
         this.translate.use(lang).pipe(
@@ -31,6 +35,8 @@ export class LocaleService {
       );
     } catch {
       lang = 'en';
+      this.langSignal.set(lang);
+      this.applyDocument(lang);
       await firstValueFrom(
         this.translate.use('en').pipe(
           timeout({ first: 800 }),
@@ -38,8 +44,6 @@ export class LocaleService {
         ),
       );
     }
-    this.langSignal.set(lang);
-    this.applyDocument(lang);
     this.appRef.tick();
     if (persist) {
       try {
@@ -80,8 +84,14 @@ export class LocaleService {
   }
 
   private applyDocument(lang: AppLang): void {
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
     const html = document.documentElement;
     html.lang = lang;
-    html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    html.dir = dir;
+    html.setAttribute('dir', dir);
+    if (document.body) {
+      document.body.dir = dir;
+      document.body.setAttribute('dir', dir);
+    }
   }
 }

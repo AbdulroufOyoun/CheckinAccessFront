@@ -315,8 +315,10 @@ export class AppShell implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.translate.onLangChange.subscribe(() => {
-      this.syncLocaleUi();
+    this.translate.onLangChange.subscribe((event) => {
+      const lang = event.lang === 'ar' ? 'ar' : 'en';
+      this.currentLang = lang;
+      this.isRTL = lang === 'ar';
       this.activePage = this.translate.instant('DASHBOARD');
       this.document.title = `${this.activePage} - CheckinAccess`;
       if (this.searchQuery.trim()) {

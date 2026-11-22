@@ -316,7 +316,7 @@
         @for (log of activityLogs; track log.id) {
         <li>
           <strong>{{ activityLabel(log.action) }}</strong>
-          <span>{{ activityAdminName(log) }}</span>
+          <span class="bd__timeline-actor">{{ activityByLabel(log) }}</span>
           @if (activitySummary(log); as summary) {
           <span>{{ summary }}</span>
           }
@@ -337,6 +337,7 @@
         <li>
           <strong>{{ eventLabel(ev.event) }}</strong>
           <span>{{ occupantName(ev) }}</span>
+          <span class="bd__timeline-actor">{{ activityByLabel(ev) }}</span>
           @if (roomLabelFromMeta(ev.meta); as room) {
           <span>{{ 'BOOK_DETAIL_ROOM_AT' | translate: { room: room } }}</span>
           }

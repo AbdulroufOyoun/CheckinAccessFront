@@ -49,6 +49,8 @@ export interface BookingOccupantEvent {
   occurred_at?: string;
   meta?: Record<string, unknown> | null;
   user?: { id: number; name?: string; email?: string; mobile?: string } | null;
+  admin?: { id: number; name?: string; email?: string } | null;
+  admin_name?: string | null;
 }
 
 export interface BookingActivityLog {
@@ -60,6 +62,7 @@ export interface BookingActivityLog {
   after?: Record<string, unknown> | null;
   created_at?: string | null;
   admin?: { id: number; name?: string; email?: string } | null;
+  admin_name?: string | null;
 }
 
 export interface RescheduleBookingPayload {

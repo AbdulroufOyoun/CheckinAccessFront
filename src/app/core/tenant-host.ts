@@ -1,6 +1,9 @@
 const BARE_DEV_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-/** Browser hostname used for tenant admin API calls, or null when no tenant is selected. */
+/**
+ * Map Angular `*.localhost` host → Herd `*.test` API host.
+ * Herd serves linked tenants on port 80 as `{slug}.test`; `:8000` is often XAMPP and 404s Laravel routes.
+ */
 export function resolveTenantApiHostname(): string | null {
   if (typeof window === 'undefined' || !window.location?.hostname) {
     return null;
@@ -13,7 +16,7 @@ export function resolveTenantApiHostname(): string | null {
 
   const localSlug = hostname.match(/^([a-z0-9-]+)\.localhost$/i)?.[1];
   if (localSlug) {
-    return localSlug === 'www' ? null : hostname;
+    return localSlug === 'www' ? null : `${localSlug}.test`;
   }
 
   const testSlug = hostname.match(/^([a-z0-9-]+)\.test$/i)?.[1];

@@ -4,8 +4,8 @@ import { environment } from '../environments/environment';
 export class Apiendpointd {
   /**
    * Tenant admin API base.
-   * Uses the current browser hostname (e.g. abd.localhost) so each tenant
-   * hits its own Laravel host (Herd :8000 or Octane :8001 via environment.apiPort).
+   * Browser may be on `abd.localhost:4200`; API host resolves to Herd `abd.test` (port 80).
+   * Set `environment.apiPort` only for Octane/alternate stacks (e.g. 8001).
    */
   public static get mianUrl(): string {
     const apiHost = resolveTenantApiHostname();
@@ -17,8 +17,11 @@ export class Apiendpointd {
         typeof window !== 'undefined' && window.location?.protocol === 'http:' ? 'http:' : 'https:';
       return `${proto}//${apiHost}/api/admins/`;
     }
-    const port = environment.apiPort ?? 8000;
-    return `http://${apiHost}:${port}/api/admins/`;
+    const port = environment.apiPort;
+    if (port && port !== 80) {
+      return `http://${apiHost}:${port}/api/admins/`;
+    }
+    return `http://${apiHost}/api/admins/`;
   }
   /** Non-admin tenant API root (`/api/`) for compounds, gates, parkings, elevators, suites. */
   public static get apiRoot(): string {
