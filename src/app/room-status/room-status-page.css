@@ -12,8 +12,8 @@
   --rs-hold-bg: #fff4e0;
   --rs-inactive: #6b7280;
   --rs-inactive-bg: #eef1f4;
-  --rs-partial: #1d4ed8;
-  --rs-partial-bg: #e8f0ff;
+  --rs-partial: #0d9488;
+  --rs-partial-bg: #ccfbf1;
   --rs-accent: #0e7490;
   padding: 8px 4px 36px;
   color: var(--rs-ink);
@@ -380,8 +380,12 @@
 
 .rs-card--partial_capacity {
   background: linear-gradient(180deg, var(--rs-partial-bg), #fff 55%);
+  border-color: color-mix(in srgb, var(--rs-partial) 38%, var(--rs-line));
 }
-.rs-card--partial_capacity::before { background: var(--rs-partial); }
+.rs-card--partial_capacity::before {
+  background: linear-gradient(180deg, var(--rs-partial), #14b8a6);
+  width: 5px;
+}
 
 .rs-card--occupied {
   background: linear-gradient(180deg, var(--rs-occupied-bg), #fff 55%);

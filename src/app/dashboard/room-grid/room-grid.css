@@ -82,6 +82,7 @@
 .room-grid__legend-dot--occupied { background: #dc2626; }
 .room-grid__legend-dot--hold { background: #d97706; }
 .room-grid__legend-dot--available { background: #16a34a; }
+.room-grid__legend-dot--spare { background: #0d9488; }
 
 .room-grid__skeleton {
   display: grid;
@@ -216,13 +217,13 @@
 .room-card--partial   { background: #FFFBEB; border-color: #FDE68A; }
 .room-card--inactive  { background: #F8FAFC; border-color: #E2E8F0; }
 .room-card--available { background: #F0FDF4; border-color: #BBF7D0; }
-.room-card--spare     { background: #EFF6FF; border-color: #BFDBFE; }
+.room-card--spare     { background: #CCFBF1; border-color: #5EEAD4; }
 
 .room-card--occupied:hover  { box-shadow: 0 6px 20px rgba(220,38,38,0.15); }
 .room-card--partial:hover   { box-shadow: 0 6px 20px rgba(217,119,6,0.15); }
 .room-card--inactive:hover  { box-shadow: 0 6px 20px rgba(100,116,139,0.12); }
 .room-card--available:hover { box-shadow: 0 6px 20px rgba(22,163,74,0.15); }
-.room-card--spare:hover     { box-shadow: 0 6px 20px rgba(37,99,235,0.15); }
+.room-card--spare:hover     { box-shadow: 0 6px 20px rgba(13,148,136,0.2); }
 
 /* Status Dot */
 .room-card__status-dot {
@@ -238,7 +239,7 @@
 .room-card__status-dot--partial   { background: #D97706; box-shadow: 0 0 4px rgba(217,119,6,0.6); }
 .room-card__status-dot--inactive  { background: #94A3B8; box-shadow: 0 0 4px rgba(148,163,184,0.5); }
 .room-card__status-dot--available { background: #16A34A; box-shadow: 0 0 4px rgba(22,163,74,0.6); }
-.room-card__status-dot--spare     { background: #2563EB; box-shadow: 0 0 4px rgba(37,99,235,0.6); }
+.room-card__status-dot--spare     { background: #0d9488; box-shadow: 0 0 4px rgba(13,148,136,0.65); }
 
 /* Number */
 .room-card__number {
@@ -267,7 +268,7 @@
 .room-card__occ-text--partial   { color: #D97706; }
 .room-card__occ-text--inactive  { color: #64748B; }
 .room-card__occ-text--available { color: #16A34A; }
-.room-card__occ-text--spare     { color: #2563EB; }
+.room-card__occ-text--spare     { color: #0d9488; }
 
 /* Mini bar */
 .room-card__bar {

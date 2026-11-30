@@ -236,7 +236,9 @@ export class RoomStatusPage implements OnInit, OnDestroy {
 
   roomStatusLabel(room: RoomStatusItem): string {
     if (this.roomHasSpareCapacity(room)) {
-      return this.translate.instant('ROOM_STATUS_PARTIAL_CAPACITY');
+      const used = room.used_capacity ?? 0;
+      const cap = Math.max(1, Number(room.capacity) || 1);
+      return this.translate.instant('ROOM_STATUS_PARTIAL_CAPACITY', { used, cap });
     }
     return this.statusLabel(room.status);
   }

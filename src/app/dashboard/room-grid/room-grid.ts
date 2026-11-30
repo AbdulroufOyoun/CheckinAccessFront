@@ -55,9 +55,15 @@ export class RoomGrid {
     return 'available';
   }
 
+  get spareCapacityCount(): number {
+    return this.rooms.filter((r) => this.roomHasSpareCapacity(r)).length;
+  }
+
   statusLabel(room: RoomStatusItem): string {
     if (this.roomHasSpareCapacity(room)) {
-      return this.translate.instant('ROOM_STATUS_PARTIAL_CAPACITY');
+      const used = room.used_capacity ?? 0;
+      const cap = Math.max(1, Number(room.capacity) || 1);
+      return this.translate.instant('ROOM_STATUS_PARTIAL_CAPACITY', { used, cap });
     }
     const status = room.status;
     const key =
@@ -74,7 +80,7 @@ export class RoomGrid {
   barColor(room: RoomStatusItem): string {
     if (room.status === 'occupied') return '#DC2626';
     if (room.status === 'on_hold' || room.status === 'inactive') return '#D97706';
-    if (this.roomHasSpareCapacity(room)) return '#2563EB';
+    if (this.roomHasSpareCapacity(room)) return '#0d9488';
     return '#16A34A';
   }
 

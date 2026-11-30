@@ -17,6 +17,10 @@
           <span>{{ 'DASH_KPI_ON_HOLD' | translate }} ({{ summary?.on_hold ?? 0 }})</span>
         </div>
         <div class="room-grid__legend-item">
+          <span class="room-grid__legend-dot room-grid__legend-dot--spare"></span>
+          <span>{{ 'DASH_KPI_PARTIAL' | translate }} ({{ spareCapacityCount }})</span>
+        </div>
+        <div class="room-grid__legend-item">
           <span class="room-grid__legend-dot room-grid__legend-dot--available"></span>
           <span>{{ 'DASH_KPI_AVAILABLE' | translate }} ({{ summary?.available ?? 0 }})</span>
         </div>
