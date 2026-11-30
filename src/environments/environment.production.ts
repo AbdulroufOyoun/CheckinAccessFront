@@ -3,7 +3,7 @@ export const environment = {
   apiPort: 443,
   reverb: {
     key: 'checkinaccess-prod-key',
-    host: 'checkin-api.learnnowsyria.com',
+    host: 'checkin-api.myworksy.abrdns.com',
     port: 443,
     scheme: 'https',
   },

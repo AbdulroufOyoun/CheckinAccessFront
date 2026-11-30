@@ -251,6 +251,30 @@ export class SectionsPage implements OnInit {
     });
   }
 
+  openEdit(sec: EduSection, event?: Event): void {
+    event?.stopPropagation();
+    const ref = this.dialog.open(AddSection, {
+      panelClass: ['custom-dialog', 'subject-dialog'],
+      backdropClass: 'custom-backdrop',
+      width: '640px',
+      maxWidth: '96vw',
+      maxHeight: '92vh',
+      autoFocus: false,
+      data: {
+        subjects: this.subjects,
+        days: this.days,
+        isRTL: this.isRTL,
+        section: sec,
+      },
+    });
+    ref.afterClosed().subscribe((saved) => {
+      if (saved) {
+        this.scheduleCache.invalidate();
+        void this.bootstrap(true);
+      }
+    });
+  }
+
   openCreate(subjectId?: number | null): void {
     const ref = this.dialog.open(AddSection, {
       panelClass: ['custom-dialog', 'subject-dialog'],

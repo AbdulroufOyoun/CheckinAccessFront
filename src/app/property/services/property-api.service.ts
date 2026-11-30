@@ -529,6 +529,10 @@ export class PropertyApiService {
     return this.mutate(this.api.delete(Apiendpointd.lockById(id)));
   }
 
+  lockActivityLogs(id: number) {
+    return this.api.get(Apiendpointd.lockActivityLogs(id));
+  }
+
   private qs(body: Record<string, unknown>): string {
     const params = new URLSearchParams();
     Object.entries(body).forEach(([k, v]) => {

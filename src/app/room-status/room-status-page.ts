@@ -206,6 +206,24 @@ export class RoomStatusPage implements OnInit, OnDestroy {
     this.statusFilter = this.statusFilter === status ? 'all' : status;
   }
 
+  roomHasSpareCapacity(room: RoomStatusItem): boolean {
+    const used = room.used_capacity ?? 0;
+    const remaining = room.remaining_capacity ?? 0;
+    return room.status === 'available' && used > 0 && remaining > 0;
+  }
+
+  roomCardClass(room: RoomStatusItem): string {
+    return this.roomHasSpareCapacity(room) ? 'partial_capacity' : room.status;
+  }
+
+  get partialCapacityCount(): number {
+    return (this.payload?.rooms || []).filter((r) => this.roomHasSpareCapacity(r)).length;
+  }
+
+  get vacantAvailableCount(): number {
+    return Math.max(0, this.summary.available - this.partialCapacityCount);
+  }
+
   statusLabel(status: RoomOccupancyStatus): string {
     const map: Record<RoomOccupancyStatus, string> = {
       available: 'ROOM_STATUS_AVAILABLE',
@@ -214,6 +232,13 @@ export class RoomStatusPage implements OnInit, OnDestroy {
       inactive: 'ROOM_STATUS_INACTIVE',
     };
     return this.translate.instant(map[status]);
+  }
+
+  roomStatusLabel(room: RoomStatusItem): string {
+    if (this.roomHasSpareCapacity(room)) {
+      return this.translate.instant('ROOM_STATUS_PARTIAL_CAPACITY');
+    }
+    return this.statusLabel(room.status);
   }
 
   scheduleLabel(schedule: RoomStatusSchedule): string {

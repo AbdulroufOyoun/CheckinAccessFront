@@ -662,6 +662,26 @@ export class Apiendpointd {
     return `${this.educationEventById(id)}/cancel`;
   }
 
+  public static educationEventActivityLogs(id: number | string): string {
+    return `${this.educationEventById(id)}/activity-logs`;
+  }
+
+  public static educationEventPauses(id: number | string): string {
+    return `${this.educationEventById(id)}/pauses`;
+  }
+
+  public static educationEventPauseById(id: number | string, pauseId: number | string): string {
+    return `${this.educationEventPauses(id)}/${pauseId}`;
+  }
+
+  public static educationEventPostpone(id: number | string): string {
+    return `${this.educationEventById(id)}/postpone`;
+  }
+
+  public static lockActivityLogs(id: number | string): string {
+    return `${this.lockById(id)}/activity-logs`;
+  }
+
   public static get compoundAccess(): string {
     return this.mianUrl + 'compound-access';
   }

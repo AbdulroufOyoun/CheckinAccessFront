@@ -95,6 +95,9 @@
                 <button type="button" class="edu-btn edu-btn--ghost" (click)="edit(row)">{{ 'EDIT' | translate }}</button>
               }
               @if (row.status === 'active') {
+                <button type="button" class="edu-btn edu-btn--ghost" (click)="openPause(row)">{{ 'EVT_PAUSE' | translate }}</button>
+                <button type="button" class="edu-btn edu-btn--ghost" (click)="openPostpone(row)">{{ 'EVT_POSTPONE' | translate }}</button>
+                <button type="button" class="edu-btn edu-btn--ghost" (click)="openLog(row)">{{ 'EVT_ACTIVITY_LOG' | translate }}</button>
                 <button type="button" class="edu-btn edu-btn--ghost" (click)="cancel(row)">{{ 'EVT_CANCEL' | translate }}</button>
               }
               @if (row.status === 'draft') {
@@ -107,3 +110,79 @@
     }
   }
 </section>
+
+@if (pauseTarget) {
+  <div class="evt-overlay" role="dialog" aria-modal="true">
+    <div class="evt-modal">
+      <h3>{{ 'EVT_PAUSE_TITLE' | translate }}</h3>
+      <p class="evt-modal__sub">{{ pauseTarget.name }}</p>
+      <div class="evt-modal__tabs">
+        <button type="button" [class.is-on]="pauseMode === 'date'" (click)="pauseMode = 'date'">{{ 'EVT_PAUSE_MODE_DATE' | translate }}</button>
+        <button type="button" [class.is-on]="pauseMode === 'datetime'" (click)="pauseMode = 'datetime'">{{ 'EVT_PAUSE_MODE_TIME' | translate }}</button>
+      </div>
+      @if (pauseMode === 'date') {
+        <label class="evt-modal__field"><span>{{ 'EVT_PAUSE_FROM' | translate }}</span><input type="date" [(ngModel)]="pauseStartDate" /></label>
+        <label class="evt-modal__field"><span>{{ 'EVT_PAUSE_TO' | translate }}</span><input type="date" [(ngModel)]="pauseEndDate" /></label>
+      } @else {
+        <label class="evt-modal__field"><span>{{ 'EVT_PAUSE_FROM' | translate }}</span><input type="datetime-local" [(ngModel)]="pauseStartsAt" /></label>
+        <label class="evt-modal__field"><span>{{ 'EVT_PAUSE_TO' | translate }}</span><input type="datetime-local" [(ngModel)]="pauseEndsAt" /></label>
+      }
+      @if (pauseTarget.pauses?.length) {
+        <ul class="evt-pause-list">
+          @for (p of pauseTarget.pauses; track p.id) {
+            <li>
+              <span>{{ p.starts_at }} → {{ p.ends_at }}</span>
+              <button type="button" class="edu-btn edu-btn--danger" (click)="removePause(pauseTarget, p)">{{ 'DELETE' | translate }}</button>
+            </li>
+          }
+        </ul>
+      }
+      <div class="evt-modal__actions">
+        <button type="button" class="edu-btn edu-btn--ghost" (click)="closePause()" [disabled]="pauseSaving">{{ 'CANCEL' | translate }}</button>
+        <button type="button" class="edu-btn edu-btn--primary" (click)="savePause()" [disabled]="pauseSaving">{{ 'SAVE' | translate }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (postponeTarget) {
+  <div class="evt-overlay" role="dialog" aria-modal="true">
+    <div class="evt-modal">
+      <h3>{{ 'EVT_POSTPONE_TITLE' | translate }}</h3>
+      <p class="evt-modal__sub">{{ postponeTarget.name }}</p>
+      <label class="evt-modal__field"><span>{{ 'EVT_START_DATE' | translate }}</span><input type="date" [(ngModel)]="postponeStart" /></label>
+      <label class="evt-modal__field"><span>{{ 'EVT_END_DATE' | translate }}</span><input type="date" [(ngModel)]="postponeEnd" /></label>
+      <div class="evt-modal__actions">
+        <button type="button" class="edu-btn edu-btn--ghost" (click)="closePostpone()" [disabled]="postponeSaving">{{ 'CANCEL' | translate }}</button>
+        <button type="button" class="edu-btn edu-btn--primary" (click)="savePostpone()" [disabled]="postponeSaving">{{ 'SAVE' | translate }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (logTarget) {
+  <div class="evt-overlay" role="dialog" aria-modal="true">
+    <div class="evt-modal evt-modal--wide">
+      <h3>{{ 'EVT_ACTIVITY_LOG' | translate }}</h3>
+      <p class="evt-modal__sub">{{ logTarget.name }}</p>
+      @if (logLoading) {
+        <p>{{ 'LOADING' | translate }}</p>
+      } @else if (!logRows.length) {
+        <p>{{ 'EVT_LOG_EMPTY' | translate }}</p>
+      } @else {
+        <ul class="evt-log-list">
+          @for (row of logRows; track row.id) {
+            <li>
+              <strong>{{ logActionLabel(row.action) }}</strong>
+              <span>{{ row.admin_name || '—' }}</span>
+              <small>{{ row.created_at || '' }}</small>
+            </li>
+          }
+        </ul>
+      }
+      <div class="evt-modal__actions">
+        <button type="button" class="edu-btn edu-btn--primary" (click)="closeLog()">{{ 'CLOSE' | translate }}</button>
+      </div>
+    </div>
+  </div>
+}

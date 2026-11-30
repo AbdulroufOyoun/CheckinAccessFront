@@ -8,7 +8,7 @@ import { PageSkeleton } from '../../shared/page-skeleton/page-skeleton';
 import { SnackbarService } from '../../services/snackbar.service';
 import { DialogMobileService } from '../../services/dialog-mobile.service';
 import { ConfirmDialog } from '../../dialog/confirm-dialog/confirm-dialog';
-import { EduEvent, EventsService } from '../../services/events.service';
+import { EduEvent, EventActivityLogRow, EventPause, EventsService } from '../../services/events.service';
 
 /** Timeline label for list cards (distinct from workflow status draft/active/cancelled). */
 export type EventDisplayPhase = 'draft' | 'cancelled' | 'upcoming' | 'ongoing' | 'ended';
@@ -35,6 +35,23 @@ export class EventsPage implements OnInit {
   rows: EduEvent[] = [];
   statusFilter = '';
   search = '';
+
+  pauseTarget: EduEvent | null = null;
+  pauseMode: 'date' | 'datetime' = 'date';
+  pauseStartDate = '';
+  pauseEndDate = '';
+  pauseStartsAt = '';
+  pauseEndsAt = '';
+  pauseSaving = false;
+
+  postponeTarget: EduEvent | null = null;
+  postponeStart = '';
+  postponeEnd = '';
+  postponeSaving = false;
+
+  logTarget: EduEvent | null = null;
+  logRows: EventActivityLogRow[] = [];
+  logLoading = false;
 
   get showSkeleton(): boolean {
     return this.initialLoad && this.loading && this.rows.length === 0;
@@ -158,6 +175,119 @@ export class EventsPage implements OnInit {
 
   edit(row: EduEvent): void {
     void this.router.navigate(['/Education/Events/Edit', row.id]);
+  }
+
+  openPause(row: EduEvent): void {
+    this.pauseTarget = row;
+    this.pauseMode = 'date';
+    const today = this.localIsoDate();
+    this.pauseStartDate = today;
+    this.pauseEndDate = today;
+    this.pauseStartsAt = `${today}T09:00`;
+    this.pauseEndsAt = `${today}T17:00`;
+  }
+
+  closePause(): void {
+    if (this.pauseSaving) return;
+    this.pauseTarget = null;
+  }
+
+  async savePause(): Promise<void> {
+    if (!this.pauseTarget) return;
+    this.pauseSaving = true;
+    try {
+      const body =
+        this.pauseMode === 'date'
+          ? {
+              mode: 'date' as const,
+              start_date: this.pauseStartDate,
+              end_date: this.pauseEndDate,
+            }
+          : {
+              mode: 'datetime' as const,
+              starts_at: this.pauseStartsAt,
+              ends_at: this.pauseEndsAt,
+            };
+      await this.eventsApi.addPause(this.pauseTarget.id, body);
+      this.snackbar.show(this.translate.instant('EVT_PAUSE_SAVED'), 'success');
+      this.pauseTarget = null;
+      await this.load();
+    } catch (e: unknown) {
+      this.snackbar.show(this.err(e), 'error');
+    } finally {
+      this.pauseSaving = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async removePause(row: EduEvent, pause: EventPause): Promise<void> {
+    const ok = confirm(this.translate.instant('EVT_PAUSE_REMOVE_CONFIRM'));
+    if (!ok) return;
+    try {
+      await this.eventsApi.removePause(row.id, pause.id);
+      this.snackbar.show(this.translate.instant('EVT_PAUSE_REMOVED'), 'success');
+      await this.load();
+    } catch (e: unknown) {
+      this.snackbar.show(this.err(e), 'error');
+    }
+  }
+
+  openPostpone(row: EduEvent): void {
+    this.postponeTarget = row;
+    this.postponeStart = (row.start_date || '').slice(0, 10);
+    this.postponeEnd = (row.end_date || '').slice(0, 10);
+  }
+
+  closePostpone(): void {
+    if (this.postponeSaving) return;
+    this.postponeTarget = null;
+  }
+
+  async savePostpone(): Promise<void> {
+    if (!this.postponeTarget) return;
+    this.postponeSaving = true;
+    try {
+      await this.eventsApi.postpone(this.postponeTarget.id, {
+        start_date: this.postponeStart,
+        end_date: this.postponeEnd,
+      });
+      this.snackbar.show(this.translate.instant('EVT_POSTPONE_SAVED'), 'success');
+      this.postponeTarget = null;
+      await this.load();
+    } catch (e: unknown) {
+      this.snackbar.show(this.err(e), 'error');
+    } finally {
+      this.postponeSaving = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async openLog(row: EduEvent): Promise<void> {
+    this.logTarget = row;
+    this.logLoading = true;
+    this.logRows = [];
+    this.cdr.detectChanges();
+    try {
+      const res = await this.eventsApi.activityLogs(row.id);
+      this.logRows = res.data || [];
+    } catch (e: unknown) {
+      this.snackbar.show(this.err(e), 'error');
+      this.logTarget = null;
+    } finally {
+      this.logLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  closeLog(): void {
+    this.logTarget = null;
+    this.logRows = [];
+  }
+
+  logActionLabel(action: string): string {
+    const key = `EVT_LOG_${action.toUpperCase()}`;
+    const t = this.translate.instant(key);
+    return t !== key ? t : action;
   }
 
   private async openCancelConfirm(row: EduEvent): Promise<boolean> {

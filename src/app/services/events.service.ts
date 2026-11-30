@@ -30,6 +30,22 @@ export interface EventUserRef {
   mobile?: string | null;
 }
 
+export interface EventPause {
+  id: number;
+  starts_at: string;
+  ends_at: string;
+  created_by?: number | null;
+}
+
+export interface EventActivityLogRow {
+  id: number;
+  action: string;
+  admin_name?: string | null;
+  created_at?: string;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+}
+
 export interface EduEvent {
   id: number;
   name: string;
@@ -48,6 +64,8 @@ export interface EduEvent {
   rooms: Array<{ id: number; number?: string | null; name?: string | null; capacity?: number | null }>;
   attendees: EventUserRef[];
   supervisors: EventUserRef[];
+  pauses?: EventPause[];
+  activity_logs?: EventActivityLogRow[];
   created_at?: string;
   updated_at?: string;
 }
@@ -113,6 +131,25 @@ export class EventsService {
 
   cancel(id: number): Promise<ApiResponse<EduEvent>> {
     return this.api.post(Apiendpointd.educationEventCancel(id));
+  }
+
+  activityLogs(id: number): Promise<ApiResponse<EventActivityLogRow[]>> {
+    return this.api.get(Apiendpointd.educationEventActivityLogs(id));
+  }
+
+  addPause(
+    id: number,
+    body: { mode: 'date' | 'datetime'; start_date?: string; end_date?: string; starts_at?: string; ends_at?: string },
+  ): Promise<ApiResponse<EduEvent>> {
+    return this.api.post(Apiendpointd.educationEventPauses(id), body);
+  }
+
+  removePause(id: number, pauseId: number): Promise<ApiResponse<EduEvent>> {
+    return this.api.delete(Apiendpointd.educationEventPauseById(id, pauseId));
+  }
+
+  postpone(id: number, body: { start_date: string; end_date: string }): Promise<ApiResponse<EduEvent>> {
+    return this.api.post(Apiendpointd.educationEventPostpone(id), body);
   }
 
   searchAttendeeCandidates(query: string): Promise<ApiResponse<EventUserRef[]>> {

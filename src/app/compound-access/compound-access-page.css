@@ -87,7 +87,7 @@
     var(--sidebar-bg, linear-gradient(180deg, #0C1A3A 0%, #0F2354 60%, #0E2247 100%));
 }
 
-.as__hero > *:not(.as__hero-bg) {
+.as__hero > *:not(.as__hero-bg):not(.as__close) {
   position: relative;
   z-index: 1;
 }
@@ -96,7 +96,7 @@
   position: absolute;
   top: 14px;
   inset-inline-end: 14px;
-  z-index: 2;
+  z-index: 3;
   width: 34px;
   height: 34px;
   border: 0;

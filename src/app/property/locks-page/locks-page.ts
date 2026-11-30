@@ -18,6 +18,8 @@ import { LinkEntitiesToLockDialog } from '../dialogs/link-entities-to-lock-dialo
 
 type LinkedEntityRow = { type: LockableType; id: number; label: string };
 
+type LockLogRow = { id: number; action: string; admin_name?: string | null; created_at?: string };
+
 @Component({
   selector: 'app-locks-page',
   standalone: true,
@@ -46,6 +48,10 @@ export class LocksPage implements OnInit {
 
   linkedEntities: LinkedEntityRow[] = [];
   linkedLoading = false;
+
+  lockLogOpen = false;
+  lockLogLoading = false;
+  lockLogRows: LockLogRow[] = [];
 
   private loadPromise: Promise<void> | null = null;
   private linkedLoadToken = 0;
@@ -407,6 +413,35 @@ export class LocksPage implements OnInit {
     } catch (e: unknown) {
       this.snackbar.show(this.err(e), 'error');
     }
+  }
+
+  async openLockLog(): Promise<void> {
+    if (!this.selected) return;
+    this.lockLogOpen = true;
+    this.lockLogLoading = true;
+    this.lockLogRows = [];
+    this.cdr.detectChanges();
+    try {
+      const res = await this.api.lockActivityLogs(this.selected.id);
+      this.lockLogRows = (res as { data?: LockLogRow[] }).data || [];
+    } catch (e: unknown) {
+      this.snackbar.show(this.err(e), 'error');
+      this.lockLogOpen = false;
+    } finally {
+      this.lockLogLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  closeLockLog(): void {
+    this.lockLogOpen = false;
+    this.lockLogRows = [];
+  }
+
+  lockLogActionLabel(action: string): string {
+    const key = `LOCK_LOG_${action.toUpperCase()}`;
+    const t = this.translate.instant(key);
+    return t !== key ? t : action;
   }
 
   openLinkEntities(): void {

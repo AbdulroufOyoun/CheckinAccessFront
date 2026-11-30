@@ -2,6 +2,9 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { AddUser } from '../dialog/add-user/add-user';
+import { AuthService } from '../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 import { BookingsService, CreateBookingPeriodPayload } from '../services/bookings.service';
@@ -77,6 +80,8 @@ export class BookingCreatePage implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly realtime = inject(RealtimeService);
   private readonly durationsApi = inject(DurationsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
   private readonly destroy$ = new Subject<void>();
 
   isRTL = false;
@@ -568,6 +573,10 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     return period.excluded_weekdays.includes(code);
   }
 
+  get canManageUsers(): boolean {
+    return this.auth.can('manage users');
+  }
+
   addOccupant(user: TenantUser): void {
     if (this.occupants.some((u) => u.id === user.id)) return;
     if (this.occupants.length >= this.roomCapacity) {
@@ -579,6 +588,28 @@ export class BookingCreatePage implements OnInit, OnDestroy {
     }
     this.occupants = [...this.occupants, user];
     this.occupantQuery = '';
+  }
+
+  openCreateOccupant(): void {
+    if (!this.canManageUsers) return;
+    const ref = this.dialog.open(AddUser, {
+      panelClass: ['custom-dialog', 'subject-dialog'],
+      backdropClass: 'custom-backdrop',
+      width: '560px',
+      maxWidth: '94vw',
+      data: { mode: 'add' },
+    });
+    ref.afterClosed().subscribe((result) => {
+      if (!result) return;
+      const user = typeof result === 'object' && 'id' in result ? (result as TenantUser) : null;
+      if (user) {
+        if (!this.users.some((u) => u.id === user.id)) {
+          this.users = [user, ...this.users];
+        }
+        this.addOccupant(user);
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   removeOccupant(id: number): void {

@@ -9,7 +9,7 @@
 
     <div class="sec-dlg__hero-top">
       <p class="as__eyebrow">{{ 'SEC_DIALOG_EYEBROW' | translate }}</p>
-      <h2 class="as__title">{{ 'SEC_DIALOG_TITLE' | translate }}</h2>
+      <h2 class="as__title">{{ (editMode ? 'SEC_DIALOG_TITLE_EDIT' : 'SEC_DIALOG_TITLE') | translate }}</h2>
     </div>
 
     <div class="as__preview">
@@ -131,6 +131,7 @@
     </section>
 
     <section class="as__section sec-dlg__schedule">
+      @if (!editMode) {
       <h3 class="as__section-title">{{ 'SEC_SECTION_SCHEDULE' | translate }}</h3>
       <p class="sec-dlg__schedule-hint">{{ 'SEC_SECTION_SCHEDULE_HINT' | translate }}</p>
 
@@ -175,13 +176,16 @@
         <button type="button" class="as__chip" (click)="setPreset('13:00', '15:00')">13:00–15:00</button>
         <button type="button" class="as__chip" (click)="setPreset('16:00', '18:00')">16:00–18:00</button>
       </div>
+      } @else {
+      <p class="sec-dlg__schedule-hint">{{ 'SEC_EDIT_TIMES_HINT' | translate }}</p>
+      }
     </section>
 
     <section class="as__section">
       <h3 class="as__section-title">{{ 'SEC_ROOM' | translate }}</h3>
       <p class="sec-dlg__schedule-hint">{{ 'SEC_ROOM_HINT' | translate }}</p>
 
-      @if (!scheduleReady) {
+      @if (!editMode && !scheduleReady) {
       <div class="sec-dlg__room-empty sec-dlg__room-empty--wait">
         {{ 'SEC_ROOM_NEED_SCHEDULE' | translate }}
       </div>
@@ -301,7 +305,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
         <path d="M12 5v14M5 12h14" />
       </svg>
-      {{ 'SEC_CREATE' | translate }}
+      {{ (editMode ? 'SEC_SAVE' : 'SEC_CREATE') | translate }}
       }
     </button>
   </div>

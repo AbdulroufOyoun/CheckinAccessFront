@@ -41,14 +41,25 @@ export class RoomGrid {
     return Array.from(map.values());
   }
 
-  statusClass(status: RoomOccupancyStatus): string {
-    if (status === 'occupied') return 'occupied';
-    if (status === 'on_hold') return 'partial';
-    if (status === 'inactive') return 'inactive';
+  roomHasSpareCapacity(room: RoomStatusItem): boolean {
+    const used = room.used_capacity ?? 0;
+    const remaining = room.remaining_capacity ?? 0;
+    return room.status === 'available' && used > 0 && remaining > 0;
+  }
+
+  statusClass(room: RoomStatusItem): string {
+    if (room.status === 'occupied') return 'occupied';
+    if (room.status === 'on_hold') return 'partial';
+    if (room.status === 'inactive') return 'inactive';
+    if (this.roomHasSpareCapacity(room)) return 'spare';
     return 'available';
   }
 
-  statusLabel(status: RoomOccupancyStatus): string {
+  statusLabel(room: RoomStatusItem): string {
+    if (this.roomHasSpareCapacity(room)) {
+      return this.translate.instant('ROOM_STATUS_PARTIAL_CAPACITY');
+    }
+    const status = room.status;
     const key =
       status === 'occupied'
         ? 'DASH_STATUS_OCCUPIED'
@@ -60,16 +71,23 @@ export class RoomGrid {
     return this.translate.instant(key);
   }
 
-  barColor(status: RoomOccupancyStatus): string {
-    if (status === 'occupied') return '#DC2626';
-    if (status === 'on_hold' || status === 'inactive') return '#D97706';
+  barColor(room: RoomStatusItem): string {
+    if (room.status === 'occupied') return '#DC2626';
+    if (room.status === 'on_hold' || room.status === 'inactive') return '#D97706';
+    if (this.roomHasSpareCapacity(room)) return '#2563EB';
     return '#16A34A';
   }
 
-  barWidth(status: RoomOccupancyStatus): string {
-    if (status === 'occupied') return '100%';
-    if (status === 'on_hold') return '50%';
-    if (status === 'inactive') return '25%';
+  barWidth(room: RoomStatusItem): string {
+    if (room.status === 'occupied') return '100%';
+    if (room.status === 'on_hold') return '50%';
+    if (room.status === 'inactive') return '25%';
+    if (this.roomHasSpareCapacity(room)) {
+      const cap = Math.max(1, Number(room.capacity) || 1);
+      const used = room.used_capacity ?? 0;
+      const pct = Math.min(100, Math.max(8, Math.round((used / cap) * 100)));
+      return `${pct}%`;
+    }
     return '0%';
   }
 }

@@ -465,10 +465,17 @@
         </div>
 
         @if (occupants.length < roomCapacity) {
-        <div class="bc-field">
+        <div class="bc-field bc-field--occ-search">
           <label>{{ 'BOOK_OCCUPANT_SEARCH' | translate }}</label>
-          <input type="search" [(ngModel)]="occupantQuery" name="occupantQuery"
-            [placeholder]="'BOOK_OCCUPANT_PLACEHOLDER' | translate" />
+          <div class="bc-occ-search-row">
+            <input type="search" [(ngModel)]="occupantQuery" name="occupantQuery"
+              [placeholder]="'BOOK_OCCUPANT_PLACEHOLDER' | translate" />
+            @if (canManageUsers) {
+            <button type="button" class="bc-occ-new-user" (click)="openCreateOccupant()">
+              {{ 'BOOK_OCCUPANT_NEW_USER' | translate }}
+            </button>
+            }
+          </div>
         </div>
         @if (occupantHits.length) {
         <ul class="bc-occ-hits">

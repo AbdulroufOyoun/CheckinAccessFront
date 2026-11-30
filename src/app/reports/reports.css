@@ -43,11 +43,6 @@
   gap: 20px;
   font-family: var(--font);
   color: var(--text-body);
-  direction: ltr;
-}
-
-.reports-page.ltr {
-  direction: ltr;
 }
 
 /* ══════════ ANIMATION ══════════ */

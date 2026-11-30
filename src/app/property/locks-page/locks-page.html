@@ -21,10 +21,6 @@
           {{ 'LOCKS_LINKED' | translate }}
         </button>
       </div>
-      <button type="button" class="prop-btn prop-btn--primary" (click)="openAddLock()">
-        <span aria-hidden="true">+</span>
-        {{ 'LOCKS_ADD_LOCK' | translate }}
-      </button>
     </div>
   </header>
 
@@ -80,9 +76,6 @@
             </svg>
           </div>
           <p>{{ 'LOCKS_EMPTY' | translate }}</p>
-          <button type="button" class="prop-btn prop-btn--primary" (click)="openAddLock()">
-            {{ 'LOCKS_ADD_LOCK' | translate }}
-          </button>
         </div>
       } @else {
         <ul class="prop-tree__list">
@@ -148,6 +141,9 @@
             }
           </div>
           <div class="prop-detail__actions">
+            <button type="button" class="prop-btn prop-btn--ghost" (click)="openLockLog()">
+              {{ 'LOCKS_ACTIVITY_LOG' | translate }}
+            </button>
             <button type="button" class="prop-btn prop-btn--ghost" (click)="openEditLock()">
               {{ 'EDIT' | translate }}
             </button>
@@ -263,4 +259,31 @@
       }
     </section>
   </div>
+
+  @if (lockLogOpen) {
+    <div class="prop-log-overlay" role="dialog" aria-modal="true">
+      <div class="prop-log-modal">
+        <h3>{{ 'LOCKS_ACTIVITY_LOG' | translate }}</h3>
+        @if (selected) {
+          <p>{{ selected.lockName || selected.lockAlias || ('#' + selected.id) }}</p>
+        }
+        @if (lockLogLoading) {
+          <p>{{ 'LOADING' | translate }}</p>
+        } @else if (!lockLogRows.length) {
+          <p>{{ 'LOCKS_LOG_EMPTY' | translate }}</p>
+        } @else {
+          <ul class="prop-log-list">
+            @for (row of lockLogRows; track row.id) {
+              <li>
+                <strong>{{ lockLogActionLabel(row.action) }}</strong>
+                <span>{{ row.admin_name || '—' }}</span>
+                <small>{{ row.created_at || '' }}</small>
+              </li>
+            }
+          </ul>
+        }
+        <button type="button" class="prop-btn prop-btn--primary" (click)="closeLockLog()">{{ 'CLOSE' | translate }}</button>
+      </div>
+    </div>
+  }
 </div>

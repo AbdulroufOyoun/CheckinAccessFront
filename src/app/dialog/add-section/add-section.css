@@ -21,9 +21,9 @@
   font-family: var(--font-ar, Cairo, sans-serif);
 }
 
-.as--rtl .as__close {
-  right: auto;
-  left: 14px;
+.as__eyebrow,
+.as__title {
+  padding-inline-end: 44px;
 }
 
 .as--rtl .as__select {
@@ -53,7 +53,7 @@
     var(--sidebar-bg, linear-gradient(180deg, #0C1A3A 0%, #0F2354 60%, #0E2247 100%));
 }
 
-.as__hero > *:not(.as__hero-bg) {
+.as__hero > *:not(.as__hero-bg):not(.as__close) {
   position: relative;
   z-index: 1;
 }
@@ -61,8 +61,8 @@
 .as__close {
   position: absolute;
   top: 14px;
-  right: 14px;
-  z-index: 2;
+  inset-inline-end: 14px;
+  z-index: 3;
   width: 34px;
   height: 34px;
   border: 0;

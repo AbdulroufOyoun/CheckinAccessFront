@@ -50,57 +50,6 @@
   color: var(--bc-accent);
 }
 
-.bc-prefetch {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px dashed var(--bc-line);
-  background: #f8fafc;
-  font-size: 0.88rem;
-  color: var(--bc-muted);
-}
-
-.bc-scenario {
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--bc-line);
-  background: #fff;
-}
-
-.bc-scenario__note {
-  margin: 8px 0 0;
-  font-size: 0.86rem;
-  color: var(--bc-muted);
-}
-
-.bc-scenario__empty {
-  margin: 0 0 8px;
-  font-size: 0.9rem;
-  color: var(--bc-muted);
-  line-height: 1.45;
-}
-
-.bc-scenario__manage {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.88rem;
-  font-weight: 650;
-  color: var(--bc-accent, #1d4ed8);
-  text-decoration: none;
-}
-
-.bc-scenario__manage:hover {
-  text-decoration: underline;
-}
-
-.bc-prefetch--ready {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--bc-ok) 35%, white);
-  background: color-mix(in srgb, var(--bc-ok) 8%, white);
-  color: var(--bc-ink);
-}
-
 .bc__eyebrow {
   margin: 0 0 6px;
   font-size: 0.72rem;
@@ -257,17 +206,6 @@
   font: inherit;
   color: var(--bc-ink);
   background: #fff;
-  color-scheme: light;
-}
-
-.bc-field input[type='date'] {
-  min-width: 0;
-  cursor: pointer;
-}
-
-.bc-field input[type='date']::-webkit-calendar-picker-indicator {
-  opacity: 0.85;
-  cursor: pointer;
 }
 
 .bc-field input:focus,
@@ -517,102 +455,6 @@
   grid-template-columns: 1.2fr 1.4fr auto;
   gap: 12px;
   align-items: end;
-}
-
-.bc-room-filters__aside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 8px;
-  min-height: 40px;
-  padding-bottom: 2px;
-}
-
-.bc-filter-clear {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--bc-accent) 22%, var(--bc-line));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bc-accent) 8%, #fff);
-  color: var(--bc-accent);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.bc-filter-clear:hover {
-  background: color-mix(in srgb, var(--bc-accent) 14%, #fff);
-  border-color: color-mix(in srgb, var(--bc-accent) 40%, var(--bc-line));
-}
-
-.bc-filter-clear:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--bc-accent) 55%, white);
-  outline-offset: 2px;
-}
-
-.bc-selected-rooms {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 4px 0 12px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--bc-ok) 28%, var(--bc-line));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--bc-ok) 8%, #fff);
-}
-
-.bc-selected-rooms__info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.bc-selected-rooms__info strong {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--bc-ink);
-}
-
-.bc-selected-rooms__info small {
-  font-size: 0.78rem;
-  color: var(--bc-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bc-selected-rooms__clear {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 7px 12px;
-  border: 1px solid color-mix(in srgb, var(--bc-bad) 28%, var(--bc-line));
-  border-radius: 999px;
-  background: #fff;
-  color: var(--bc-bad);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.bc-selected-rooms__clear:hover {
-  background: #fef2f2;
-  border-color: color-mix(in srgb, var(--bc-bad) 45%, var(--bc-line));
-}
-
-.bc-selected-rooms__clear:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--bc-bad) 45%, white);
-  outline-offset: 2px;
 }
 
 .bc-kpis {
@@ -1443,18 +1285,6 @@
     grid-template-columns: 1fr;
   }
 
-  .bc-room-filters__aside {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-  }
-
-  .bc-selected-rooms {
-    flex-wrap: wrap;
-  }
-
   .bc-check--inline,
   .bc-skel__check--end {
     align-self: start;
@@ -1587,11 +1417,6 @@
   background: #fff;
   border: 1px solid var(--bc-line);
   font-size: 0.84rem;
-  color: var(--bc-ink);
-}
-
-.bc-occ-chip strong {
-  color: var(--bc-ink);
 }
 
 .bc-occ-chip em {
@@ -1632,12 +1457,6 @@
   text-align: start;
   cursor: pointer;
   font: inherit;
-  color: var(--bc-ink);
-}
-
-.bc-occ-hits button strong {
-  color: var(--bc-ink);
-  font-weight: 650;
 }
 
 .bc-occ-hits button:hover {
@@ -1748,4 +1567,33 @@
 .bc-confirm-extras__list em {
   font-style: normal;
   opacity: 0.65;
+}
+
+.bc-occ-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.bc-occ-search-row input[type='search'] {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.bc-occ-new-user {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--bc-accent, #0e7490);
+  background: color-mix(in srgb, var(--bc-accent, #0e7490) 8%, white);
+  color: var(--bc-accent, #0e7490);
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bc-occ-new-user:hover {
+  background: color-mix(in srgb, var(--bc-accent, #0e7490) 14%, white);
 }

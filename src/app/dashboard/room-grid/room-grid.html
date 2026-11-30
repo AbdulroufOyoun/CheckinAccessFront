@@ -56,20 +56,20 @@
       </div>
       <div class="room-grid__rooms">
         @for (room of floor.rooms; track room.id) {
-        <a class="room-card" [class]="'room-card--' + statusClass(room.status)"
+        <a class="room-card" [class]="'room-card--' + statusClass(room)"
           [routerLink]="canOpenRooms ? ['/RoomStatus', room.id] : null">
-          <div class="room-card__status-dot" [class]="'room-card__status-dot--' + statusClass(room.status)"></div>
+          <div class="room-card__status-dot" [class]="'room-card__status-dot--' + statusClass(room)"></div>
           <p class="room-card__number">{{ room.number || room.name || room.id }}</p>
           <p class="room-card__building">{{ room.building?.name || '—' }}</p>
           <div class="room-card__occupancy">
-            <span class="room-card__occ-text" [class]="'room-card__occ-text--' + statusClass(room.status)">
-              {{ statusLabel(room.status) }}
+            <span class="room-card__occ-text" [class]="'room-card__occ-text--' + statusClass(room)">
+              {{ statusLabel(room) }}
             </span>
           </div>
           <div class="room-card__bar">
             <div class="room-card__bar-fill"
-              [style.width]="barWidth(room.status)"
-              [style.background]="barColor(room.status)"></div>
+              [style.width]="barWidth(room)"
+              [style.background]="barColor(room)"></div>
           </div>
         </a>
         }

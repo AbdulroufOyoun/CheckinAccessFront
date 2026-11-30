@@ -6,6 +6,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 import {
   EducationService,
+  EduSection,
   EduSubject,
   EduDay,
   EduRoom,
@@ -22,6 +23,7 @@ export interface AddSectionDialogData {
   subjectId?: number | null;
   days?: EduDay[];
   isRTL?: boolean;
+  section?: EduSection;
 }
 
 interface DoctorOption {
@@ -52,6 +54,7 @@ export class AddSection implements OnInit, OnDestroy {
   saving = false;
   loadingRooms = false;
   isRTL = false;
+  sectionId: number | null = null;
   subjects: EduSubject[] = [];
   days: EduDay[] = [];
   rooms: EduRoom[] = [];
@@ -119,7 +122,10 @@ export class AddSection implements OnInit, OnDestroy {
       this.doctors = [{ id: me.id, name: me.name || `#${me.id}`, email: me.email }];
     }
 
-    if (this.data?.subjectId) {
+    if (this.data?.section) {
+      this.sectionId = this.data.section.id;
+      this.patchFromSection(this.data.section);
+    } else if (this.data?.subjectId) {
       this.form.subject_id = this.data.subjectId;
       this.onSubjectChange(this.data.subjectId);
     }
@@ -128,6 +134,9 @@ export class AddSection implements OnInit, OnDestroy {
     void this.loadTerms();
     if (!this.days.length) {
       void this.loadDays();
+    }
+    if (this.editMode) {
+      void this.loadRoomsForEdit();
     }
     this.realtime.occupancyChanged.pipe(takeUntil(this.destroy$)).subscribe(() => {
       if (this.scheduleReady) {
@@ -151,8 +160,59 @@ export class AddSection implements OnInit, OnDestroy {
     }
   }
 
+  get editMode(): boolean {
+    return this.sectionId != null;
+  }
+
   get scheduleReady(): boolean {
     return !!this.form.day_id && this.timeRangeValid;
+  }
+
+  private patchFromSection(sec: EduSection): void {
+    this.form = {
+      subject_id: sec.subject_id,
+      doctor_id: sec.doctor_id,
+      academic_term_id: sec.academic_term_id ?? sec.academicTerm?.id ?? '',
+      number: sec.number || '',
+      capacity: sec.capacity ?? 30,
+      room_id: sec.room_id ?? sec.room?.id ?? '',
+      is_practical: !!sec.is_practical,
+      active: sec.active !== false,
+      day_id: '',
+      start: '09:00',
+      end: '11:00',
+    };
+    if (sec.doctor?.id) {
+      this.doctors = [{ id: sec.doctor.id, name: sec.doctor.name || `#${sec.doctor.id}` }];
+    }
+  }
+
+  private async loadRoomsForEdit(): Promise<void> {
+    this.loadingRooms = true;
+    try {
+      const res = await this.edu.getRooms();
+      this.rooms = res.data || [];
+      if (this.form.room_id && !this.rooms.some((r) => r.id === this.form.room_id)) {
+        const sec = this.data.section;
+        const room = sec?.room;
+        if (room?.id) {
+          this.rooms = [
+            {
+              id: room.id,
+              name: room.name || room.number || `#${room.id}`,
+              number: room.number,
+              available: true,
+            } as EduRoom,
+            ...this.rooms,
+          ];
+        }
+      }
+    } catch {
+      this.rooms = [];
+    } finally {
+      this.loadingRooms = false;
+      this.cdr.detectChanges();
+    }
   }
 
   get busyRoomCount(): number {
@@ -352,15 +412,16 @@ export class AddSection implements OnInit, OnDestroy {
 
   get canSave(): boolean {
     const room = this.selectedRoom;
-    return (
+    const base =
       !!this.form.subject_id &&
       !!this.form.doctor_id &&
       !!this.form.number.trim() &&
       !!this.form.room_id &&
       !!room &&
-      room.available !== false &&
-      this.scheduleReady
-    );
+      room.available !== false;
+    if (this.editMode) return base;
+
+    return base && this.scheduleReady;
   }
 
   dayLabel(d?: EduDay | null): string {
@@ -435,7 +496,7 @@ export class AddSection implements OnInit, OnDestroy {
 
     this.saving = true;
     try {
-      await this.edu.createSection({
+      const payload = {
         subject_id: Number(this.form.subject_id),
         doctor_id: Number(this.form.doctor_id),
         academic_term_id: this.form.academic_term_id ? Number(this.form.academic_term_id) : null,
@@ -444,12 +505,19 @@ export class AddSection implements OnInit, OnDestroy {
         room_id: Number(this.form.room_id),
         is_practical: this.form.is_practical,
         active: this.form.active,
-        day_id: Number(this.form.day_id),
-        start: this.toHms(this.form.start),
-        end: this.toHms(this.form.end),
-      });
-
-      this.snackbar.show(this.translate.instant('SEC_CREATED'), 'success');
+      };
+      if (this.editMode && this.sectionId) {
+        await this.edu.updateSection(this.sectionId, payload);
+        this.snackbar.show(this.translate.instant('SEC_UPDATED'), 'success');
+      } else {
+        await this.edu.createSection({
+          ...payload,
+          day_id: Number(this.form.day_id),
+          start: this.toHms(this.form.start),
+          end: this.toHms(this.form.end),
+        });
+        this.snackbar.show(this.translate.instant('SEC_CREATED'), 'success');
+      }
       this.close(true);
     } catch (e: unknown) {
       this.snackbar.show(this.err(e), 'error');

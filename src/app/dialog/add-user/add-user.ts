@@ -143,7 +143,7 @@ export class AddUser implements OnInit {
         });
         this.snackbar.show(this.translate.instant('USR_DIALOG_UPDATED'), 'success');
       } else {
-        await this.usersApi.create({
+        const res = await this.usersApi.create({
           name: body.name,
           email: body.email,
           mobile: body.mobile,
@@ -152,6 +152,11 @@ export class AddUser implements OnInit {
           password: body.password,
         });
         this.snackbar.show(this.translate.instant('USR_DIALOG_SAVED'), 'success');
+        const created = res?.data;
+        if (created?.id) {
+          this.dialogRef.close(created);
+          return;
+        }
       }
       this.close(true);
     } catch (error: unknown) {
