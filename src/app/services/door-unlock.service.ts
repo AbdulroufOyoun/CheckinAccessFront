@@ -39,8 +39,9 @@ export class DoorUnlockService {
     if (params?.room_id) qs.set('room_id', String(params.room_id));
     if (params?.start) qs.set('start', params.start);
     if (params?.end) qs.set('end', params.end);
-    if (params?.page) qs.set('page', String(params.page));
-    qs.set('per_page', String(params?.per_page ?? 50));
+    const perPage = params?.per_page === 50 ? 50 : 20;
+    qs.set('page', String(Math.max(params?.page ?? 1, 1)));
+    qs.set('per_page', String(perPage));
     const suffix = qs.toString() ? `?${qs}` : '';
 
     const raw = (await this.api.get(`${Apiendpointd.doorUnlockHistory}${suffix}`)) as ApiResponse<

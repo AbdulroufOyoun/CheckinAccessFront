@@ -62,8 +62,11 @@
         @for (room of floor.rooms; track room.id) {
         <a class="room-card" [class]="'room-card--' + statusClass(room)"
           [routerLink]="canOpenRooms ? ['/RoomStatus', room.id] : null">
-          <div class="room-card__status-dot" [class]="'room-card__status-dot--' + statusClass(room)"></div>
-          <p class="room-card__number">{{ room.number || room.name || room.id }}</p>
+          <div class="room-card__head">
+            <p class="room-card__number">{{ room.number || room.name || room.id }}</p>
+            <div class="room-card__status-dot" [class]="'room-card__status-dot--' + statusClass(room)"
+              aria-hidden="true"></div>
+          </div>
           <p class="room-card__building">{{ room.building?.name || '—' }}</p>
           <div class="room-card__occupancy">
             <span class="room-card__occ-text" [class]="'room-card__occ-text--' + statusClass(room)">

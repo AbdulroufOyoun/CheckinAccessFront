@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,6 +17,7 @@ import { AddSubject } from '../../dialog/add-subject/add-subject';
 import { PageSkeleton } from '../../shared/page-skeleton/page-skeleton';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-subjects-page',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, PageSkeleton],

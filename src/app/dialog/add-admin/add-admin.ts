@@ -11,6 +11,7 @@ export interface AddAdminDialogData {
   mode: 'add' | 'edit';
   admin?: TenantAdmin;
   roles: SpatieRole[];
+  readOnly?: boolean;
 }
 
 @Component({
@@ -33,6 +34,7 @@ export class AddAdmin implements OnInit {
   loadingRoles = false;
   isRTL = false;
   mode: 'add' | 'edit' = 'add';
+  readOnly = false;
   roles: SpatieRole[] = [];
   editingId: number | null = null;
   selectedRoles: string[] = [];
@@ -46,6 +48,7 @@ export class AddAdmin implements OnInit {
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: AddAdminDialogData) {
     this.mode = data?.mode || 'add';
+    this.readOnly = !!data?.readOnly;
     this.roles = (data?.roles || []).filter((r) => r.name !== 'Super Admin');
   }
 
@@ -77,7 +80,7 @@ export class AddAdmin implements OnInit {
       };
       this.selectedRoles = (a.roles || [])
         .map((r) => r.name)
-        .filter((name) => name !== 'Super Admin');
+        .filter((name) => this.readOnly || name !== 'Super Admin');
     }
   }
 

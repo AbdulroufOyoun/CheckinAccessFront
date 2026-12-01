@@ -1,3 +1,6 @@
+@if (routeNavigating) {
+<div class="shell__nav-progress" aria-hidden="true"></div>
+}
 <div class="shell" [class.shell--rtl]="isRTL"
   [class.shell--mobile]="mobileLayout.isMobile()"
   [class.shell--drawer-open]="mobileLayout.drawerOpen()"
@@ -358,6 +361,64 @@
         </div>
 
         <app-language-toggle variant="navbar" />
+
+        @if (canShowBatteryAlerts) {
+        <div class="navbar__notif-wrapper">
+          <button
+            type="button"
+            class="navbar__notif-btn"
+            [class.navbar__notif-btn--active]="batteryNotifOpen"
+            [class.navbar__notif-btn--danger]="batteryAlertLevel === 'danger'"
+            [class.navbar__notif-btn--warn]="batteryAlertLevel === 'warn'"
+            [attr.aria-label]="'NAV_BATTERY_ALERTS' | translate"
+            (click)="toggleBatteryNotif($event)"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            @if (lowBatteryCount > 0) {
+            <span
+              class="navbar__notif-badge"
+              [class.navbar__notif-badge--danger]="batteryAlertLevel === 'danger'"
+              [class.navbar__notif-badge--warn]="batteryAlertLevel === 'warn'"
+              aria-hidden="true"
+            >{{ lowBatteryCount > 9 ? '9+' : lowBatteryCount }}</span>
+            }
+          </button>
+
+          <div
+            class="navbar__dropdown navbar__dropdown--notif"
+            [class.navbar__dropdown--open]="batteryNotifOpen"
+          >
+            <div class="navbar__dropdown-header">
+              <span class="navbar__dropdown-title">{{ 'NAV_BATTERY_ALERTS' | translate }}</span>
+            </div>
+            @if (lowBatteryLoading) {
+            <p class="navbar__search-empty navbar__search-empty--inline">{{ 'NAV_SEARCH_LOADING' | translate }}</p>
+            } @else if (!lowBatteryItems.length) {
+            <p class="navbar__search-empty">{{ 'NAV_BATTERY_EMPTY' | translate }}</p>
+            } @else {
+            <div class="navbar__notif-list">
+              @for (item of lowBatteryItems; track item.id) {
+              <button type="button" class="navbar__notif-item" (click)="goToLowBatteryLock(item)">
+                <span
+                  class="navbar__notif-dot"
+                  [class.navbar__notif-dot--danger]="item.electricQuantity <= 10"
+                  [class.navbar__notif-dot--warning]="item.electricQuantity > 10 && item.electricQuantity <= 30"
+                  aria-hidden="true"
+                ></span>
+                <span class="navbar__notif-text">
+                  <span class="navbar__notif-meta">{{ 'NAV_BATTERY_ITEM' | translate : { name: batteryLockLabel(item), pct: item.electricQuantity } }}</span>
+                </span>
+              </button>
+              }
+            </div>
+            }
+          </div>
+        </div>
+        }
 
         <div class="navbar__user-wrapper">
           <button class="navbar__user-btn" [class.navbar__user-btn--active]="userMenuOpen" (click)="toggleUserMenu()">

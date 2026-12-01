@@ -1,4 +1,8 @@
-import { Component, inject } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ChangeDetectorRef } from '@angular/core';
@@ -13,6 +17,7 @@ import { LocaleService } from '../../services/locale.service';
 import { LanguageToggle } from '../../shared/language-toggle/language-toggle';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-otp-verification',
   imports: [FormsModule, TranslateModule, LanguageToggle],
   templateUrl: './otp-verification.html',

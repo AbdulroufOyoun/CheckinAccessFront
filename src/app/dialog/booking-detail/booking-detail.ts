@@ -22,6 +22,7 @@ import { BookingAccessExtras } from '../../bookings/booking-access-extras/bookin
 import { BookingExtraPick, bookingExtraKey } from '../../bookings/booking-extra-unit';
 import { LocaleService } from '../../services/locale.service';
 import { TimePicker } from '../../shared/time-picker/time-picker';
+import { AuthService } from '../../services/auth.service';
 import { Subject } from 'rxjs';
 
 export interface BookingDetailDialogData {
@@ -59,6 +60,7 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly usersApi = inject(UsersService);
   private readonly locale = inject(LocaleService);
+  private readonly auth = inject(AuthService);
   private readonly destroy$ = new Subject<void>();
 
   loading = true;
@@ -222,6 +224,14 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
 
   get locks(): Array<{ id: number; lockName?: string; lockAlias?: string; lockMac?: string }> {
     return this.booking?.locks || [];
+  }
+
+  get canGoToUser(): boolean {
+    return this.auth.can('manage users');
+  }
+
+  get canGoToAdmin(): boolean {
+    return this.auth.can('manage admins');
   }
 
   formatDate(value?: string | null): string {
@@ -435,6 +445,23 @@ export class BookingDetailDialog implements OnInit, OnDestroy {
     if (period.gregorian_holidays_included) flags.push(this.translate.instant('BOOK_DETAIL_GREG_HOL'));
     if (period.islamic_holidays_included) flags.push(this.translate.instant('BOOK_DETAIL_ISL_HOL'));
     return flags;
+  }
+
+  activityAdminId(log: BookingActivityLog | BookingOccupantEvent): number | null {
+    const id = log.admin_id ?? log.admin?.id;
+    return id ? Number(id) : null;
+  }
+
+  async goToAdmin(adminId: number | null | undefined): Promise<void> {
+    const id = adminId ? Number(adminId) : 0;
+    if (this.navigating || !id || !this.canGoToAdmin) return;
+    await this.navigateAway(['/Admins'], { adminId: id });
+  }
+
+  async goToUser(userId: number | null | undefined): Promise<void> {
+    const id = userId ? Number(userId) : 0;
+    if (this.navigating || !id || !this.canGoToUser) return;
+    await this.navigateAway(['/Users', id]);
   }
 
   async goToUnit(unit: BookingUnit): Promise<void> {

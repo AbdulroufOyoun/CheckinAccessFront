@@ -5,10 +5,24 @@
       <p class="page-subtitle">{{ 'REP_SUBTITLE' | translate }}</p>
     </div>
     <div class="header-actions">
-      <input class="rep-date" type="date" [(ngModel)]="start" />
-      <input class="rep-date" type="date" [(ngModel)]="end" />
-      <button class="btn-primary" type="button" (click)="load()">{{ 'REP_REFRESH' | translate }}</button>
-      <button class="btn-secondary" type="button" [disabled]="pdfLoading" (click)="downloadPdf()">
+      <input class="rep-date" type="date" [(ngModel)]="start" (change)="applyFilters()" />
+      <input class="rep-date" type="date" [(ngModel)]="end" (change)="applyFilters()" />
+      <button class="btn-primary" type="button" (click)="applyFilters()" [disabled]="tableLoading || pageLoading">
+        {{ 'REP_REFRESH' | translate }}
+      </button>
+      <button class="btn-secondary btn-export btn-export--excel" type="button"
+        [disabled]="excelLoading || pdfLoading" (click)="downloadExcel()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="16" y2="17" />
+        </svg>
+        <span>{{ excelLoading ? ('LOADING' | translate) : ('REP_DOWNLOAD_EXCEL' | translate) }}</span>
+      </button>
+      <button class="btn-secondary btn-export btn-export--pdf" type="button"
+        [disabled]="pdfLoading || excelLoading" (click)="downloadPdf()">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -22,43 +36,114 @@
 
   <div class="kpi-grid">
     <div class="kpi-card animate-up">
-      <div class="kpi-value">{{ loading ? '—' : total }}</div>
+      <div class="kpi-value">{{ pageLoading ? '—' : total }}</div>
       <div class="kpi-label">{{ 'REP_TOTAL_UNLOCKS' | translate }}</div>
     </div>
     <div class="kpi-card animate-up" style="animation-delay:.08s">
-      <div class="kpi-value">{{ loading ? '—' : records.length }}</div>
+      <div class="kpi-value">
+        @if (pageLoading) {
+          —
+        } @else if (total) {
+          {{ pageFrom }}–{{ pageTo }}
+        } @else {
+          0
+        }
+      </div>
       <div class="kpi-label">{{ 'REP_SHOWN' | translate }}</div>
     </div>
   </div>
 
-  @if (loading) {
-  <app-page-skeleton variant="table" [rows]="6" [cols]="5" />
+  @if (pageLoading) {
+    <app-page-skeleton variant="table" [rows]="6" [cols]="5" />
   } @else if (!records.length) {
-  <div class="rep-empty">{{ 'REP_EMPTY' | translate }}</div>
+    <div class="rep-empty">{{ 'REP_EMPTY' | translate }}</div>
   } @else {
-  <div class="table-card animate-up">
-    <table class="rep-table">
-      <thead>
-        <tr>
-          <th>{{ 'REP_COL_WHEN' | translate }}</th>
-          <th>{{ 'REP_COL_ROOM' | translate }}</th>
-          <th>{{ 'REP_COL_USER' | translate }}</th>
-          <th>{{ 'REP_COL_ROOM_ID' | translate }}</th>
-          <th>{{ 'REP_COL_USER_ID' | translate }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of records; track row.id) {
-        <tr>
-          <td>{{ row.created_at | tenantDateTime }}</td>
-          <td>{{ row.room_number || '—' }}</td>
-          <td>{{ row.user_name || '—' }}</td>
-          <td>{{ row.room_id ?? '—' }}</td>
-          <td>{{ row.user_id ?? '—' }}</td>
-        </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+    <div class="table-card animate-up rep-table-wrap" [class.rep-table-wrap--loading]="tableLoading">
+      <table class="rep-table">
+        <thead>
+          <tr>
+            <th>{{ 'REP_COL_WHEN' | translate }}</th>
+            <th>{{ 'REP_COL_ROOM' | translate }}</th>
+            <th>{{ 'REP_COL_USER' | translate }}</th>
+            <th>{{ 'REP_COL_ROOM_ID' | translate }}</th>
+            <th>{{ 'REP_COL_USER_ID' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of records; track row.id) {
+            <tr>
+              <td>{{ row.created_at | tenantDateTime }}</td>
+              <td>
+                @if (canLinkRoom && row.room_id) {
+                  <a class="rep-entity-link" [routerLink]="['/RoomStatus', row.room_id]">
+                    {{ row.room_number || ('#' + row.room_id) }}
+                  </a>
+                } @else {
+                  {{ row.room_number || '—' }}
+                }
+              </td>
+              <td>
+                @if (canLinkUser && row.user_id) {
+                  <a class="rep-entity-link" [routerLink]="['/Users', row.user_id]">
+                    {{ row.user_name || ('#' + row.user_id) }}
+                  </a>
+                } @else {
+                  {{ row.user_name || '—' }}
+                }
+              </td>
+              <td>{{ row.room_id ?? '—' }}</td>
+              <td>{{ row.user_id ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (tableLoading) {
+        <div class="rep-table-loading" aria-live="polite">{{ 'LOADING' | translate }}</div>
+      }
+    </div>
+
+    <footer class="rep-table-footer animate-up" style="animation-delay:.06s">
+      <div class="rep-footer__block rep-footer__block--size">
+        <span class="rep-footer__eyebrow">{{ 'REP_PER_PAGE' | translate }}</span>
+        <div class="rep-size-toggle" role="group" [attr.aria-label]="'REP_PER_PAGE' | translate">
+          @for (n of perPageOptions; track n) {
+            <button type="button" class="rep-size-toggle__btn" [class.is-on]="perPage === n"
+              (click)="setPerPage(n)" [disabled]="tableLoading || pageLoading">
+              {{ n }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <p class="rep-footer__range">
+        {{ 'REP_PAGER_RANGE' | translate: { from: pageFrom, to: pageTo, total: total } }}
+      </p>
+
+      <nav class="rep-pager" [attr.aria-label]="'PAG_NAV' | translate">
+        <button type="button" class="rep-pager__nav" (click)="goToPage(currentPage - 1)"
+          [disabled]="currentPage <= 1 || tableLoading || lastPage <= 1">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>{{ 'PAG_PREV' | translate }}</span>
+        </button>
+
+        <div class="rep-pager__indicator" aria-current="page">
+          <span class="rep-pager__badge">{{ currentPage }}</span>
+          <span class="rep-pager__of">{{ 'PAG_OF' | translate }}</span>
+          <span class="rep-pager__last">{{ lastPage }}</span>
+        </div>
+
+        <button type="button" class="rep-pager__nav" (click)="goToPage(currentPage + 1)"
+          [disabled]="currentPage >= lastPage || tableLoading || lastPage <= 1">
+          <span>{{ 'PAG_NEXT' | translate }}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </nav>
+    </footer>
   }
 </div>

@@ -24,6 +24,15 @@
   @if (showSkeleton) {
     <app-page-skeleton variant="table" />
   } @else {
+    @if (pausedNowCount) {
+      <div class="evt-kpi-strip" role="status">
+        <div class="evt-kpi-pill evt-kpi-pill--warn">
+          <span class="evt-kpi-pill__value">{{ pausedNowCount }}</span>
+          <span class="evt-kpi-pill__label">{{ 'EVT_KPI_PAUSED_NOW' | translate }}</span>
+        </div>
+      </div>
+    }
+
     <div class="evt-toolbar">
       <label class="evt-toolbar__search">
         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
@@ -41,6 +50,14 @@
           <option value="draft">{{ 'EVT_STATUS_DRAFT' | translate }}</option>
           <option value="active">{{ 'EVT_STATUS_ACTIVE' | translate }}</option>
           <option value="cancelled">{{ 'EVT_STATUS_CANCELLED' | translate }}</option>
+        </select>
+      </label>
+
+      <label class="evt-toolbar__filter">
+        <span class="evt-toolbar__filter-label">{{ 'EVT_PAUSE' | translate }}</span>
+        <select [(ngModel)]="specialFilter">
+          <option value="">{{ 'EVT_FILTER_ALL' | translate }}</option>
+          <option value="paused_now">{{ 'EVT_FILTER_PAUSED' | translate }}</option>
         </select>
       </label>
 
@@ -76,11 +93,25 @@
     } @else {
       <div class="evt-grid">
         @for (row of filteredRows; track row.id) {
-          <article class="evt-card evt-card--{{ displayPhase(row) }}">
+          <article class="evt-card evt-card--{{ cardPhaseClass(row) }}" [class.evt-card--has-pause]="isPausedNow(row)">
+            @if (isPausedNow(row)) {
+              <div class="evt-pause-banner" role="status">
+                <strong>{{ 'EVT_STATUS_PAUSED_NOW' | translate }}</strong>
+                <span>{{ 'EVT_PAUSED_BANNER' | translate }}</span>
+                @if (pauseUntilLabel(row)) {
+                  <em>{{ pauseUntilLabel(row) }}</em>
+                }
+              </div>
+            }
             <header>
-              <span class="evt-chip">{{ statusLabel(row) }}</span>
+              <div class="evt-card__chips">
+                <span class="evt-chip" [class.evt-chip--warn]="isPausedNow(row)">{{ statusLabel(row) }}</span>
+                @if (hasScheduledPause(row) && !isPausedNow(row)) {
+                  <span class="evt-chip evt-chip--muted">{{ 'EVT_STATUS_PAUSED_SCHEDULED' | translate }}</span>
+                }
+              </div>
               <h2>{{ row.name }}</h2>
-              <p>{{ row.start_date }} → {{ row.end_date }}</p>
+              <p class="evt-card__dates">{{ row.start_date }} → {{ row.end_date }}</p>
             </header>
             <dl>
               <div><dt>{{ 'EVT_ROOMS' | translate }}</dt><dd>{{ roomLabel(row) }}</dd></div>
@@ -174,8 +205,19 @@
           @for (row of logRows; track row.id) {
             <li>
               <strong>{{ logActionLabel(row.action) }}</strong>
-              <span>{{ row.admin_name || '—' }}</span>
-              <small>{{ row.created_at || '' }}</small>
+              <span class="evt-log-list__by">
+                {{ 'LOCK_LOG_BY' | translate }}
+                @if (canOpenAdmin(row)) {
+                  <button type="button" class="evt-log-link" (click)="goToAdmin(row.admin_id!)">
+                    {{ row.admin_name || ('#' + row.admin_id) }}
+                  </button>
+                } @else {
+                  {{ row.admin_name || '—' }}
+                }
+              </span>
+              @if (row.created_at) {
+                <small>{{ row.created_at | tenantDateTime }}</small>
+              }
             </li>
           }
         </ul>

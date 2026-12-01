@@ -1,10 +1,20 @@
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../services/auth.service';
 import { SnackbarService } from '../../services/snackbar.service';
+import { TenantDateTimePipe } from '../../pipes/tenant-date.pipe';
 import {
   LockableType,
   PropLock,
@@ -18,23 +28,53 @@ import { LinkEntitiesToLockDialog } from '../dialogs/link-entities-to-lock-dialo
 
 type LinkedEntityRow = { type: LockableType; id: number; label: string };
 
-type LockLogRow = { id: number; action: string; admin_name?: string | null; created_at?: string };
+type LockLogAttachment = {
+  property_type: string;
+  property_id: number;
+  label: string;
+  room_id?: number | null;
+};
+
+type LockLogPayload = {
+  attachments?: LockLogAttachment[];
+  target?: LockLogAttachment | null;
+  lockName?: string | null;
+  lockAlias?: string | null;
+  passcode_name?: string | null;
+  property_type?: string;
+  property_id?: number;
+};
+
+type LockLogRow = {
+  id: number;
+  action: string;
+  admin_id?: number | null;
+  admin_name?: string | null;
+  created_at?: string;
+  before?: LockLogPayload | null;
+  after?: LockLogPayload | null;
+  changes?: Array<{ field: string; from?: string | null; to?: string | null }>;
+};
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-locks-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslateModule, TenantDateTimePipe],
   templateUrl: './locks-page.html',
   styleUrl: './locks-page.css',
 })
 export class LocksPage implements OnInit {
   private readonly api = inject(PropertyApiService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
 
   isRTL = false;
   loading = false;
@@ -90,7 +130,16 @@ export class LocksPage implements OnInit {
         this.isRTL = e.lang === 'ar';
         this.cdr.detectChanges();
       });
-    void this.load();
+    void this.load(true).then(() => this.applyDeepLinkLock());
+  }
+
+  private applyDeepLinkLock(): void {
+    const raw = this.route.snapshot.queryParamMap.get('lockId');
+    if (!raw) return;
+    const id = Number(raw);
+    if (!Number.isFinite(id)) return;
+    const lock = this.locks.find((l) => l.id === id);
+    if (lock) this.select(lock);
   }
 
   load(force = false): Promise<void> {
@@ -442,6 +491,160 @@ export class LocksPage implements OnInit {
     const key = `LOCK_LOG_${action.toUpperCase()}`;
     const t = this.translate.instant(key);
     return t !== key ? t : action;
+  }
+
+  get canOpenAdminLog(): boolean {
+    return this.auth.can('manage admins');
+  }
+
+  get canOpenPropertyFromLog(): boolean {
+    return this.auth.canAny('manage bookings', 'view buildings', 'manage buildings');
+  }
+
+  canOpenAdmin(row: LockLogRow): boolean {
+    return this.canOpenAdminLog && !!row.admin_id;
+  }
+
+  lockLogDetailLines(row: LockLogRow): string[] {
+    const lines: string[] = [];
+    const before = row.before;
+    const after = row.after;
+    const beforeList = this.formatAttachmentList(before?.attachments);
+    const afterList = this.formatAttachmentList(after?.attachments);
+    const target = after?.target || this.legacyTarget(after);
+
+    switch (row.action) {
+      case 'linked':
+        if (target?.label) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_LINKED', { label: target.label }));
+        }
+        if (beforeList && beforeList !== afterList && afterList) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_FROM_TO', { from: beforeList, to: afterList }));
+        } else if (!beforeList && afterList) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_NOW_AT', { list: afterList }));
+        }
+        break;
+      case 'unlinked':
+        if (target?.label) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_UNLINKED', { label: target.label }));
+        }
+        if (beforeList && afterList && beforeList !== afterList) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_FROM_TO', { from: beforeList, to: afterList }));
+        } else if (beforeList && !afterList) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_WAS_AT', { list: beforeList }));
+        }
+        break;
+      case 'updated':
+        for (const ch of row.changes || []) {
+          const fieldKey = `LOCK_LOG_FIELD_${ch.field.toUpperCase()}`;
+          const fieldLabel = this.translate.instant(fieldKey);
+          const fieldName = fieldLabel !== fieldKey ? fieldLabel : ch.field;
+          lines.push(
+            this.translate.instant('LOCK_LOG_CTX_FIELD', {
+              field: fieldName,
+              from: ch.from || '—',
+              to: ch.to || '—',
+            }),
+          );
+        }
+        if (beforeList || afterList) {
+          if (beforeList !== afterList) {
+            lines.push(this.translate.instant('LOCK_LOG_CTX_FROM_TO', { from: beforeList || '—', to: afterList || '—' }));
+          }
+        }
+        break;
+      case 'deleted': {
+        const name = before?.lockAlias || before?.lockName || this.selected?.lockAlias || this.selected?.lockName;
+        if (name) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_DELETED_LOCK', { name }));
+        }
+        if (beforeList) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_WAS_AT', { list: beforeList }));
+        }
+        break;
+      }
+      case 'synced':
+        if (target?.label) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_SYNCED', { label: target.label }));
+        }
+        if (afterList) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_NOW_AT', { list: afterList }));
+        }
+        break;
+      case 'registered': {
+        const name = after?.lockAlias || after?.lockName;
+        if (name) {
+          lines.push(this.translate.instant('LOCK_LOG_CTX_REGISTERED', { name }));
+        }
+        break;
+      }
+      case 'passcode_created':
+      case 'passcode_updated':
+      case 'passcode_deleted': {
+        const name = after?.passcode_name || '—';
+        const key = row.action === 'passcode_created'
+          ? 'LOCK_LOG_CTX_PASSCODE_CREATED'
+          : row.action === 'passcode_updated'
+            ? 'LOCK_LOG_CTX_PASSCODE_UPDATED'
+            : 'LOCK_LOG_CTX_PASSCODE_DELETED';
+        lines.push(this.translate.instant(key, { name }));
+        break;
+      }
+      default:
+        if (target?.label) {
+          lines.push(target.label);
+        }
+        break;
+    }
+
+    return lines;
+  }
+
+  lockLogAttachmentLinks(row: LockLogRow): LockLogAttachment[] {
+    const map = new Map<string, LockLogAttachment>();
+    const add = (att?: LockLogAttachment | null) => {
+      if (!att?.property_id || !att.property_type) return;
+      map.set(`${att.property_type}:${att.property_id}`, att);
+    };
+    const payload = row.after || row.before;
+    (payload?.attachments || []).forEach(add);
+    add(payload?.target);
+    add(this.legacyTarget(row.after));
+    add(this.legacyTarget(row.before));
+    return [...map.values()];
+  }
+
+  async goToAdmin(adminId: number): Promise<void> {
+    if (!this.canOpenAdminLog) return;
+    this.closeLockLog();
+    await this.router.navigate(['/Admins'], { queryParams: { adminId } });
+  }
+
+  async goToAttachment(att: LockLogAttachment): Promise<void> {
+    if (!this.canOpenPropertyFromLog) return;
+    this.closeLockLog();
+    const roomId = att.room_id || (att.property_type === 'room' ? att.property_id : 0);
+    if (roomId) {
+      await this.router.navigate(['/RoomStatus', roomId]);
+      return;
+    }
+    await this.router.navigate(['/Property'], {
+      queryParams: { type: att.property_type, id: att.property_id },
+    });
+  }
+
+  private formatAttachmentList(list?: LockLogAttachment[]): string {
+    if (!list?.length) return '';
+    return list.map((a) => a.label).join(' · ');
+  }
+
+  private legacyTarget(payload?: LockLogPayload | null): LockLogAttachment | null {
+    if (!payload?.property_type || !payload.property_id) return null;
+    return {
+      property_type: payload.property_type,
+      property_id: payload.property_id,
+      label: `#${payload.property_id}`,
+    };
   }
 
   openLinkEntities(): void {

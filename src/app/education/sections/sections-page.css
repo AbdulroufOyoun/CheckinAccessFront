@@ -386,8 +386,8 @@
 
 .sec-card-top {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 10px;
 }
 
@@ -445,8 +445,10 @@
 .sec-card-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-  flex-shrink: 0;
+  width: 100%;
+  flex-wrap: wrap;
 }
 
 .sec-card-actions .sec-btn--soft {

@@ -290,6 +290,101 @@
   color: #b91c1c;
 }
 
+.evt-kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.evt-kpi-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+.evt-kpi-pill--warn {
+  border-color: #fcd34d;
+  background: linear-gradient(135deg, #fffbeb, #fff);
+}
+
+.evt-kpi-pill__value {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #b45309;
+}
+
+.evt-kpi-pill__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #92400e;
+}
+
+.evt-card--paused {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 8px 24px rgba(245, 158, 11, 0.12);
+  background: linear-gradient(180deg, #fffbeb 0%, #fff 42%);
+}
+
+.evt-card--has-pause {
+  position: relative;
+}
+
+.evt-pause-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #78350f;
+}
+
+.evt-pause-banner strong {
+  font-size: 0.85rem;
+  color: #92400e;
+}
+
+.evt-pause-banner em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: #b45309;
+}
+
+.evt-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.evt-chip--warn {
+  background: #fef3c7 !important;
+  color: #b45309 !important;
+}
+
+.evt-chip--muted {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+}
+
+.evt-card--paused .evt-chip:not(.evt-chip--warn) {
+  background: #fef9c3;
+  color: #92400e;
+}
+
+.evt-card__dates {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
 .evt-overlay {
   position: fixed;
   inset: 0;
@@ -389,6 +484,26 @@
 
 .evt-log-list li strong {
   min-width: 120px;
+}
+
+.evt-log-list__by {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.evt-log-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 650;
+  color: var(--tenant-primary-dark, #1d4ed8);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @media (max-width: 720px) {

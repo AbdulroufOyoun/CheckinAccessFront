@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, PLATFORM_ID, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  PLATFORM_ID,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -15,6 +21,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageToggle } from '../../shared/language-toggle/language-toggle';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-login',
   imports: [FormsModule, TranslateModule, LanguageToggle],
   templateUrl: './login.html',

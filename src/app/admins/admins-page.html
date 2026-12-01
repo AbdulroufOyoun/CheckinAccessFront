@@ -88,6 +88,10 @@
             </span>
           </td>
           <td class="edu-ui__actions">
+            @if (isSuperAdmin(a)) {
+            <span class="edu-ui__badge edu-ui__badge--lab">{{ 'ADM_SUPER_BADGE' | translate }}</span>
+            <button type="button" class="edu-ui__btn" (click)="openView(a)">{{ 'ADM_VIEW' | translate }}</button>
+            } @else {
             <button type="button" class="edu-ui__btn" (click)="openEdit(a)">{{ 'EDIT' | translate }}</button>
             <button type="button" class="edu-ui__btn" (click)="openResetPassword(a)">
               {{ 'ADM_CHANGE_PASSWORD' | translate }}
@@ -97,6 +101,7 @@
               (click)="toggleActive(a)">
               {{ (isActive(a) ? 'ADM_DEACTIVATE' : 'ADM_ACTIVATE') | translate }}
             </button>
+            }
           </td>
         </tr>
         }
@@ -133,6 +138,10 @@
         }
       </div>
       <div class="mobile-card__actions">
+        @if (isSuperAdmin(a)) {
+        <span class="mobile-card__chip edu-ui__badge edu-ui__badge--lab">{{ 'ADM_SUPER_BADGE' | translate }}</span>
+        <button type="button" class="edu-ui__btn" (click)="openView(a)">{{ 'ADM_VIEW' | translate }}</button>
+        } @else {
         <button type="button" class="edu-ui__btn" (click)="openEdit(a)">{{ 'EDIT' | translate }}</button>
         <button type="button" class="edu-ui__btn" (click)="openResetPassword(a)">
           {{ 'ADM_CHANGE_PASSWORD' | translate }}
@@ -142,6 +151,7 @@
           (click)="toggleActive(a)">
           {{ (isActive(a) ? 'ADM_DEACTIVATE' : 'ADM_ACTIVATE') | translate }}
         </button>
+        }
       </div>
     </article>
     }

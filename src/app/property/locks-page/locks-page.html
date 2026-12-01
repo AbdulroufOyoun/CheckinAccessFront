@@ -274,10 +274,37 @@
         } @else {
           <ul class="prop-log-list">
             @for (row of lockLogRows; track row.id) {
-              <li>
-                <strong>{{ lockLogActionLabel(row.action) }}</strong>
-                <span>{{ row.admin_name || '—' }}</span>
-                <small>{{ row.created_at || '' }}</small>
+              <li class="prop-log-item">
+                <div class="prop-log-item__head">
+                  <strong>{{ lockLogActionLabel(row.action) }}</strong>
+                  @if (row.created_at) {
+                    <time class="prop-log-item__when" [attr.datetime]="row.created_at">
+                      {{ row.created_at | tenantDateTime }}
+                    </time>
+                  }
+                </div>
+                @for (line of lockLogDetailLines(row); track $index) {
+                  <p class="prop-log-item__line">{{ line }}</p>
+                }
+                <p class="prop-log-item__actor">
+                  <span>{{ 'LOCK_LOG_BY' | translate }}</span>
+                  @if (canOpenAdmin(row)) {
+                    <button type="button" class="prop-log-link" (click)="goToAdmin(row.admin_id!)">
+                      {{ row.admin_name || ('#' + row.admin_id) }}
+                    </button>
+                  } @else {
+                    <span>{{ row.admin_name || '—' }}</span>
+                  }
+                </p>
+                @if (canOpenPropertyFromLog && lockLogAttachmentLinks(row).length) {
+                  <div class="prop-log-item__refs">
+                    @for (att of lockLogAttachmentLinks(row); track att.property_type + '-' + att.property_id) {
+                      <button type="button" class="prop-log-chip" (click)="goToAttachment(att)">
+                        {{ att.label }}
+                      </button>
+                    }
+                  </div>
+                }
               </li>
             }
           </ul>

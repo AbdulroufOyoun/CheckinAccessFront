@@ -1,4 +1,12 @@
-import { ApplicationRef, ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ApplicationRef,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -25,6 +33,7 @@ interface WeekdayOption {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-event-create-page',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, TimePicker, PageSkeleton],

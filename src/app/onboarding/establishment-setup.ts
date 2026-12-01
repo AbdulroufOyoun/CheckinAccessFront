@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
@@ -27,6 +28,7 @@ import { OnboardingJourneyBar } from './onboarding-journey-bar';
 import { OnboardingPlatformChips } from './onboarding-platform-chips';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-establishment-setup',
   standalone: true,
   imports: [

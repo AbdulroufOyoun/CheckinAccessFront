@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule } from '@ngx-translate/core';
@@ -8,6 +14,7 @@ import { TenantSettingsPanel } from './tenant-settings-panel';
 import { LanguageToggle } from '../shared/language-toggle/language-toggle';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings-page',
   standalone: true,
   imports: [CommonModule, TranslateModule, TenantSettingsPanel, LanguageToggle],

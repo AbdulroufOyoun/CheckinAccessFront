@@ -38,6 +38,24 @@
   <div class="bd__body">
     <section class="bd__section">
       <div class="bd__guest">
+        @if (canGoToUser && booking.user_id) {
+        <button type="button" class="bd__guest-nav" (click)="goToUser(booking.user_id)"
+          [attr.aria-label]="'BOOK_DETAIL_GO_USER' | translate">
+          <span class="bd__avatar" aria-hidden="true">
+            {{ (booking.user?.name || '?').trim().slice(0, 1).toUpperCase() }}
+          </span>
+          <span class="bd__guest-nav__text">
+            <strong>{{ booking.user?.name || ('#' + booking.user_id) }}</strong>
+            @if (booking.user?.email) {
+            <span>{{ booking.user?.email }}</span>
+            }
+            @if (booking.user?.mobile) {
+            <span>{{ booking.user?.mobile }}</span>
+            }
+          </span>
+          <span class="bd__link-hint" aria-hidden="true">↗</span>
+        </button>
+        } @else {
         <span class="bd__avatar" aria-hidden="true">
           {{ (booking.user?.name || '?').trim().slice(0, 1).toUpperCase() }}
         </span>
@@ -50,6 +68,7 @@
           <p>{{ booking.user?.mobile }}</p>
           }
         </div>
+        }
         <span class="bd__status bd__status--{{ status }}">
           {{ ('BOOK_STATUS_' + status.toUpperCase()) | translate }}
         </span>
@@ -69,7 +88,14 @@
         @for (o of occupants; track o.id) {
         <li class="bd__roster-item" [class.is-out]="o.status !== 'active'">
           <div>
+            @if (canGoToUser && o.user_id) {
+            <button type="button" class="bd__name-link" (click)="goToUser(o.user_id)"
+              [attr.aria-label]="'BOOK_DETAIL_GO_USER' | translate">
+              {{ occupantName(o) }}
+            </button>
+            } @else {
             <strong>{{ occupantName(o) }}</strong>
+            }
             <p>
               {{ (o.status === 'active' ? 'BOOK_DETAIL_ACTIVE' : 'BOOK_DETAIL_WITHDRAWN') | translate }}
               · {{ 'BOOK_DETAIL_ADDED_AT' | translate }} {{ formatDateTime(o.joined_at) }}
@@ -316,7 +342,16 @@
         @for (log of activityLogs; track log.id) {
         <li>
           <strong>{{ activityLabel(log.action) }}</strong>
-          <span class="bd__timeline-actor">{{ activityByLabel(log) }}</span>
+          <span class="bd__timeline-actor">
+            {{ 'BOOK_ACTIVITY_BY_PREFIX' | translate }}
+            @if (canGoToAdmin && activityAdminId(log); as aid) {
+            <button type="button" class="bd__name-link" (click)="goToAdmin(aid)">
+              {{ activityAdminName(log) }}
+            </button>
+            } @else {
+            {{ activityAdminName(log) }}
+            }
+          </span>
           @if (activitySummary(log); as summary) {
           <span>{{ summary }}</span>
           }
@@ -337,7 +372,16 @@
         <li>
           <strong>{{ eventLabel(ev.event) }}</strong>
           <span>{{ occupantName(ev) }}</span>
-          <span class="bd__timeline-actor">{{ activityByLabel(ev) }}</span>
+          <span class="bd__timeline-actor">
+            {{ 'BOOK_ACTIVITY_BY_PREFIX' | translate }}
+            @if (canGoToAdmin && activityAdminId(ev); as aid) {
+            <button type="button" class="bd__name-link" (click)="goToAdmin(aid)">
+              {{ activityAdminName(ev) }}
+            </button>
+            } @else {
+            {{ activityAdminName(ev) }}
+            }
+          </span>
           @if (roomLabelFromMeta(ev.meta); as room) {
           <span>{{ 'BOOK_DETAIL_ROOM_AT' | translate: { room: room } }}</span>
           }

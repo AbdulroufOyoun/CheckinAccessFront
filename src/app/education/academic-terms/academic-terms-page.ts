@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -10,6 +16,7 @@ import { PageSkeleton } from '../../shared/page-skeleton/page-skeleton';
 import { AssignTermSectionsDialog } from '../../dialog/assign-term-sections/assign-term-sections';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-academic-terms-page',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, RouterLink, PageSkeleton],

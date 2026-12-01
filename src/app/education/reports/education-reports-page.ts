@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { EducationService, EduReports } from '../../services/education.service';
@@ -11,6 +17,7 @@ import { Apiendpointd } from '../../apiEndpoints';
 import { LocaleService } from '../../services/locale.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-education-reports-page',
   standalone: true,
   imports: [CommonModule, TranslateModule, PageSkeleton],

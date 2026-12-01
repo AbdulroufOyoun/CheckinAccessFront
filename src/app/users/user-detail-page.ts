@@ -1,4 +1,11 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { CommonModule, DOCUMENT, Location } from '@angular/common';
 
@@ -124,6 +131,7 @@ const BOOKING_STATUS_ORDER: Record<string, number> = {
 
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
 
   selector: 'app-user-detail-page',
 

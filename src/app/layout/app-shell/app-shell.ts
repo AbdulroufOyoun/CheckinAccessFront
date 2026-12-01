@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   DOCUMENT,
@@ -13,12 +14,21 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser, CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
 import { LocaleService } from '../../services/locale.service';
 import { User } from '../../model/User';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { ChangePassword } from '../../dialog/change-password/change-password';
 import { ConfirmDialog } from '../../dialog/confirm-dialog/confirm-dialog';
 import { TenantUser, UsersService } from '../../services/users.service';
@@ -35,6 +45,10 @@ import { DialogMobileService } from '../../services/dialog-mobile.service';
 import { TenantCustomizationService } from '../../services/tenant-customization.service';
 import { applyNavigationCustomization } from '../../services/tenant-nav.util';
 import { LanguageToggle } from '../../shared/language-toggle/language-toggle';
+import {
+  LocksAlertsService,
+  LowBatteryLockItem,
+} from '../../services/locks-alerts.service';
 
 type NavIcon =
   | 'dashboard'
@@ -81,6 +95,7 @@ interface NavSearchHit {
 
 @Component({
   selector: 'app-app-shell',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterOutlet,
     CommonModule,
@@ -98,6 +113,7 @@ export class AppShell implements OnInit, OnDestroy {
   private readonly usersApi = inject(UsersService);
   private readonly realtime = inject(RealtimeService);
   private readonly locale = inject(LocaleService);
+  private readonly locksAlerts = inject(LocksAlertsService);
   readonly tenantCustomization = inject(TenantCustomizationService);
   readonly mobileLayout = inject(MobileLayoutService);
 
@@ -106,12 +122,18 @@ export class AppShell implements OnInit, OnDestroy {
   welcomeBody = '';
   welcomeStyle: 'info' | 'success' | 'warning' = 'info';
   showEstablishmentPendingBanner = false;
+  routeNavigating = false;
+  navSections: NavSection[] = [];
 
   @ViewChild('navSearchInput') navSearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('navSearchResults') navSearchResults?: ElementRef<HTMLElement>;
 
   sidebarOpen = true;
   userMenuOpen = false;
+  batteryNotifOpen = false;
+  lowBatteryItems: LowBatteryLockItem[] = [];
+  lowBatteryCount = 0;
+  lowBatteryLoading = false;
   isRTL = false;
   currentLang: 'ar' | 'en' = 'en';
   activePage = '';
@@ -127,6 +149,10 @@ export class AppShell implements OnInit, OnDestroy {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private searchGen = 0;
+  private batteryPollTimer: ReturnType<typeof setInterval> | null = null;
+  private batteryLiveSub: Subscription | null = null;
+  private navProgressTimer: ReturnType<typeof setTimeout> | null = null;
+  private routerEventsSub: Subscription | null = null;
 
   constructor(
     public router: Router,
@@ -137,9 +163,10 @@ export class AppShell implements OnInit, OnDestroy {
     @Inject(PLATFORM_ID) private platformId: object,
   ) {
     this.syncLocaleUi();
+    this.refreshNavSections();
   }
 
-  get navSections(): NavSection[] {
+  private buildNavSections(): NavSection[] {
     const sections: NavSection[] = [
       {
         id: 'overview',
@@ -314,7 +341,33 @@ export class AppShell implements OnInit, OnDestroy {
     );
   }
 
+  private refreshNavSections(): void {
+    this.navSections = this.buildNavSections();
+  }
+
   ngOnInit(): void {
+    this.routerEventsSub = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        if (this.navProgressTimer) clearTimeout(this.navProgressTimer);
+        this.navProgressTimer = setTimeout(() => {
+          this.routeNavigating = true;
+          this.cdr.markForCheck();
+        }, 80);
+        return;
+      }
+      if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
+        if (this.navProgressTimer) {
+          clearTimeout(this.navProgressTimer);
+          this.navProgressTimer = null;
+        }
+        this.routeNavigating = false;
+        this.cdr.markForCheck();
+      }
+    });
     this.translate.onLangChange.subscribe((event) => {
       const lang = event.lang === 'ar' ? 'ar' : 'en';
       this.currentLang = lang;
@@ -332,12 +385,15 @@ export class AppShell implements OnInit, OnDestroy {
     if (isPlatformBrowser(this.platformId)) {
       void this.auth.ensureMe().then((user) => {
         this.user = user;
+        this.refreshNavSections();
         this.connectRealtime(user);
         void this.tenantCustomization.loadSettings().then(() => {
+          this.refreshNavSections();
           this.syncWelcomeBanner(user);
           this.syncEstablishmentPendingBanner(user);
           this.cdr.detectChanges();
         });
+        this.startBatteryAlertsPolling();
         this.cdr.detectChanges();
       }).catch(() => {
         // Keep cached session user if /me fails briefly.
@@ -354,6 +410,7 @@ export class AppShell implements OnInit, OnDestroy {
     }
     void this.auth.refreshMe(true).then((fresh) => {
       this.user = fresh;
+      this.refreshNavSections();
       if (fresh.tenant_id != null) {
         this.realtime.connect(String(fresh.tenant_id));
       }
@@ -363,6 +420,10 @@ export class AppShell implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (this.batteryPollTimer) clearInterval(this.batteryPollTimer);
+    this.batteryLiveSub?.unsubscribe();
+    if (this.navProgressTimer) clearTimeout(this.navProgressTimer);
+    this.routerEventsSub?.unsubscribe();
     this.realtime.disconnect();
   }
 
@@ -467,6 +528,9 @@ export class AppShell implements OnInit, OnDestroy {
     }
     if (!target?.closest('.navbar__user-wrapper')) {
       this.userMenuOpen = false;
+    }
+    if (!target?.closest('.navbar__notif-wrapper')) {
+      this.batteryNotifOpen = false;
     }
   }
 
@@ -737,12 +801,84 @@ export class AppShell implements OnInit, OnDestroy {
 
   closeDropdowns(): void {
     this.userMenuOpen = false;
+    this.batteryNotifOpen = false;
     this.closeSearch();
     this.mobileLayout.closeAllOverlays();
   }
 
+  get canShowBatteryAlerts(): boolean {
+    return this.canProperty(
+      'manage locks',
+      'manage bookings',
+      'view buildings',
+      'manage buildings',
+    );
+  }
+
+  toggleBatteryNotif(event: MouseEvent): void {
+    event.stopPropagation();
+    this.closeSearch();
+    this.userMenuOpen = false;
+    this.batteryNotifOpen = !this.batteryNotifOpen;
+    if (this.batteryNotifOpen) {
+      void this.loadBatteryAlerts();
+    }
+  }
+
+  batteryLockLabel(item: LowBatteryLockItem): string {
+    const name = (item.lockAlias || item.lockName || item.lockMac || '').trim();
+    if (name) return name;
+    return `#${item.id}`;
+  }
+
+  goToLowBatteryLock(item: LowBatteryLockItem): void {
+    this.batteryNotifOpen = false;
+    void this.router.navigate(['/Locks'], { queryParams: { lockId: item.id } });
+  }
+
+  private startBatteryAlertsPolling(): void {
+    if (!isPlatformBrowser(this.platformId) || !this.canShowBatteryAlerts) {
+      return;
+    }
+    void this.loadBatteryAlerts();
+    this.batteryLiveSub?.unsubscribe();
+    this.batteryLiveSub = this.realtime.lockBatteryChanged.subscribe(() => {
+      void this.loadBatteryAlerts();
+    });
+    if (this.batteryPollTimer) clearInterval(this.batteryPollTimer);
+    this.batteryPollTimer = setInterval(() => {
+      void this.loadBatteryAlerts();
+    }, 120_000);
+  }
+
+  private async loadBatteryAlerts(): Promise<void> {
+    if (!this.canShowBatteryAlerts) {
+      return;
+    }
+    this.lowBatteryLoading = this.lowBatteryItems.length === 0;
+    try {
+      const data = await this.locksAlerts.fetchLowBattery(30);
+      this.lowBatteryItems = data.items ?? [];
+      this.lowBatteryCount = data.count ?? this.lowBatteryItems.length;
+    } catch {
+      /* keep last known alerts on transient failures */
+    } finally {
+      this.lowBatteryLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  get batteryAlertLevel(): 'danger' | 'warn' | 'none' {
+    if (!this.lowBatteryItems.length) return 'none';
+    const min = Math.min(...this.lowBatteryItems.map((item) => item.electricQuantity));
+    if (min <= 10) return 'danger';
+    if (min <= 30) return 'warn';
+    return 'none';
+  }
+
   toggleUserMenu(): void {
     this.closeSearch();
+    this.batteryNotifOpen = false;
     this.userMenuOpen = !this.userMenuOpen;
   }
 

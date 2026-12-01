@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -8,15 +14,18 @@ import { PageSkeleton } from '../../shared/page-skeleton/page-skeleton';
 import { SnackbarService } from '../../services/snackbar.service';
 import { DialogMobileService } from '../../services/dialog-mobile.service';
 import { ConfirmDialog } from '../../dialog/confirm-dialog/confirm-dialog';
+import { AuthService } from '../../services/auth.service';
 import { EduEvent, EventActivityLogRow, EventPause, EventsService } from '../../services/events.service';
+import { TenantDateTimePipe } from '../../pipes/tenant-date.pipe';
 
 /** Timeline label for list cards (distinct from workflow status draft/active/cancelled). */
 export type EventDisplayPhase = 'draft' | 'cancelled' | 'upcoming' | 'ongoing' | 'ended';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-events-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, PageSkeleton, RouterLink],
+  imports: [CommonModule, FormsModule, TranslateModule, PageSkeleton, RouterLink, TenantDateTimePipe],
   templateUrl: './events-page.html',
   styleUrls: ['../education-shared.css', './events-page.css'],
 })
@@ -28,12 +37,14 @@ export class EventsPage implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly dialogMobile = inject(DialogMobileService);
+  private readonly auth = inject(AuthService);
 
   isRTL = false;
   loading = false;
   initialLoad = true;
   rows: EduEvent[] = [];
   statusFilter = '';
+  specialFilter = '';
   search = '';
 
   pauseTarget: EduEvent | null = null;
@@ -57,13 +68,63 @@ export class EventsPage implements OnInit {
     return this.initialLoad && this.loading && this.rows.length === 0;
   }
 
+  get pausedNowCount(): number {
+    return this.rows.filter((row) => this.isPausedNow(row)).length;
+  }
+
   get filteredRows(): EduEvent[] {
     const q = this.search.trim().toLowerCase();
     return this.rows.filter((row) => {
       if (this.statusFilter && row.status !== this.statusFilter) return false;
+      if (this.specialFilter === 'paused_now' && !this.isPausedNow(row)) return false;
       if (!q) return true;
       const hay = [row.name, row.description, row.status].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
+    });
+  }
+
+  isPausedNow(row: EduEvent): boolean {
+    if (row.is_paused_now === true) {
+      return true;
+    }
+    return this.pauseCoversNow(row.pauses);
+  }
+
+  hasScheduledPause(row: EduEvent): boolean {
+    const pauses = row.pauses ?? [];
+    if (!pauses.length) return false;
+    const now = Date.now();
+    return pauses.some((p) => {
+      const start = Date.parse(p.starts_at);
+      return Number.isFinite(start) && start > now;
+    });
+  }
+
+  pauseUntilLabel(row: EduEvent): string {
+    const iso = row.active_pause_ends_at;
+    if (iso) {
+      return this.translate.instant('EVT_PAUSED_UNTIL', { until: iso.slice(0, 16).replace('T', ' ') });
+    }
+    const pauses = row.pauses ?? [];
+    const now = Date.now();
+    const active = pauses.find((p) => {
+      const s = Date.parse(p.starts_at);
+      const e = Date.parse(p.ends_at);
+      return Number.isFinite(s) && Number.isFinite(e) && now >= s && now <= e;
+    });
+    if (!active) return '';
+    return this.translate.instant('EVT_PAUSED_UNTIL', {
+      until: active.ends_at.slice(0, 16).replace('T', ' '),
+    });
+  }
+
+  private pauseCoversNow(pauses: EventPause[] | undefined): boolean {
+    if (!pauses?.length) return false;
+    const now = Date.now();
+    return pauses.some((p) => {
+      const s = Date.parse(p.starts_at);
+      const e = Date.parse(p.ends_at);
+      return Number.isFinite(s) && Number.isFinite(e) && now >= s && now <= e;
     });
   }
 
@@ -110,7 +171,17 @@ export class EventsPage implements OnInit {
     return 'ongoing';
   }
 
+  cardPhaseClass(row: EduEvent): string {
+    if (this.isPausedNow(row)) {
+      return 'paused';
+    }
+    return this.displayPhase(row);
+  }
+
   statusLabel(row: EduEvent): string {
+    if (this.isPausedNow(row)) {
+      return this.translate.instant('EVT_STATUS_PAUSED_NOW');
+    }
     const map: Record<EventDisplayPhase, string> = {
       draft: 'EVT_STATUS_DRAFT',
       cancelled: 'EVT_STATUS_CANCELLED',
@@ -208,7 +279,10 @@ export class EventsPage implements OnInit {
               starts_at: this.pauseStartsAt,
               ends_at: this.pauseEndsAt,
             };
-      await this.eventsApi.addPause(this.pauseTarget.id, body);
+      const res = await this.eventsApi.addPause(this.pauseTarget.id, body);
+      if (res.data) {
+        this.patchRow(res.data);
+      }
       this.snackbar.show(this.translate.instant('EVT_PAUSE_SAVED'), 'success');
       this.pauseTarget = null;
       await this.load();
@@ -224,7 +298,10 @@ export class EventsPage implements OnInit {
     const ok = confirm(this.translate.instant('EVT_PAUSE_REMOVE_CONFIRM'));
     if (!ok) return;
     try {
-      await this.eventsApi.removePause(row.id, pause.id);
+      const res = await this.eventsApi.removePause(row.id, pause.id);
+      if (res.data) {
+        this.patchRow(res.data);
+      }
       this.snackbar.show(this.translate.instant('EVT_PAUSE_REMOVED'), 'success');
       await this.load();
     } catch (e: unknown) {
@@ -290,6 +367,20 @@ export class EventsPage implements OnInit {
     return t !== key ? t : action;
   }
 
+  get canOpenAdminLog(): boolean {
+    return this.auth.can('manage admins');
+  }
+
+  canOpenAdmin(row: EventActivityLogRow): boolean {
+    return this.canOpenAdminLog && !!row.admin_id;
+  }
+
+  async goToAdmin(adminId: number): Promise<void> {
+    if (!this.canOpenAdminLog) return;
+    this.closeLog();
+    await this.router.navigate(['/Admins'], { queryParams: { adminId } });
+  }
+
   private async openCancelConfirm(row: EduEvent): Promise<boolean> {
     const ref = this.dialogMobile.open(ConfirmDialog, {
       panelClass: ['custom-dialog', 'subject-dialog'],
@@ -328,6 +419,13 @@ export class EventsPage implements OnInit {
       },
     });
     return (await firstValueFrom(ref.afterClosed())) === true;
+  }
+
+  private patchRow(updated: EduEvent): void {
+    this.rows = this.rows.map((row) => (row.id === updated.id ? updated : row));
+    if (this.pauseTarget?.id === updated.id) {
+      this.pauseTarget = updated;
+    }
   }
 
   private err(e: unknown): string {

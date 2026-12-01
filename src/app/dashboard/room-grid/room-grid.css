@@ -225,16 +225,22 @@
 .room-card--available:hover { box-shadow: 0 6px 20px rgba(22,163,74,0.15); }
 .room-card--spare:hover     { box-shadow: 0 6px 20px rgba(13,148,136,0.2); }
 
-/* Status Dot */
+/* Room number + status dot — opposite corners (logical start / end) */
+.room-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
 .room-card__status-dot {
-  position: absolute;
-  top: 10px;
-  right: 8px;
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
+  margin-top: 5px;
   border-radius: 50%;
 }
-[dir="rtl"] .room-card__status-dot { right: auto; left: 8px; }
 .room-card__status-dot--occupied  { background: #DC2626; box-shadow: 0 0 4px rgba(220,38,38,0.6); }
 .room-card__status-dot--partial   { background: #D97706; box-shadow: 0 0 4px rgba(217,119,6,0.6); }
 .room-card__status-dot--inactive  { background: #94A3B8; box-shadow: 0 0 4px rgba(148,163,184,0.5); }

@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -49,6 +55,7 @@ export interface TreeNode {
 type DetailTab = 'overview' | 'locks' | 'catalogs';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-property-console',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, PageSkeleton, NgTemplateOutlet, EntityLabelPipe],

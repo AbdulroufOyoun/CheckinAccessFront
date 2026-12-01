@@ -1,5 +1,12 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -11,6 +18,7 @@ import { ChangePassword } from '../dialog/change-password/change-password';
 import { PageSkeleton } from '../shared/page-skeleton/page-skeleton';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-admins-page',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, PageSkeleton],
@@ -25,6 +33,8 @@ export class AdminsPage implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly translate = inject(TranslateService);
   private readonly document = inject(DOCUMENT);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   admins: TenantAdmin[] = [];
   filtered: TenantAdmin[] = [];
@@ -47,7 +57,7 @@ export class AdminsPage implements OnInit {
     this.loading = true;
     try {
       const [admins, roles] = await Promise.all([
-        this.adminsApi.list({ excludeSuper: true }),
+        this.adminsApi.list(),
         this.rolesApi.getRolesPage({ force: true }).catch(() => null),
       ]);
       this.admins = admins.data || [];
@@ -59,12 +69,28 @@ export class AdminsPage implements OnInit {
         this.roles = (roles.roles || []).filter((r) => r.name !== 'Super Admin');
       }
       this.applyFilter();
+      this.maybeOpenAdminFromQuery();
     } catch (e: unknown) {
       this.snackbar.show(this.err(e), 'error');
     } finally {
       this.loading = false;
       this.cdr.detectChanges();
     }
+  }
+
+  private maybeOpenAdminFromQuery(): void {
+    const raw = this.route.snapshot.queryParamMap.get('adminId');
+    const adminId = raw ? Number(raw) : 0;
+    if (!adminId) return;
+    const admin = this.admins.find((a) => a.id === adminId);
+    if (!admin) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { adminId: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.openEdit(admin);
   }
 
   applyFilter(): void {
@@ -80,6 +106,10 @@ export class AdminsPage implements OnInit {
             roles.includes(q)
           );
         });
+  }
+
+  isSuperAdmin(a: TenantAdmin): boolean {
+    return (a.roles || []).some((r) => r.name === 'Super Admin');
   }
 
   isActive(a: TenantAdmin): boolean {
@@ -109,6 +139,10 @@ export class AdminsPage implements OnInit {
   }
 
   openEdit(a: TenantAdmin): void {
+    if (this.isSuperAdmin(a)) {
+      this.openView(a);
+      return;
+    }
     const ref = this.dialog.open(AddAdmin, {
       panelClass: ['custom-dialog', 'subject-dialog'],
       backdropClass: 'custom-backdrop',
@@ -120,6 +154,18 @@ export class AdminsPage implements OnInit {
     });
     ref.afterClosed().subscribe((saved) => {
       if (saved) void this.load();
+    });
+  }
+
+  openView(a: TenantAdmin): void {
+    this.dialog.open(AddAdmin, {
+      panelClass: ['custom-dialog', 'subject-dialog'],
+      backdropClass: 'custom-backdrop',
+      width: '560px',
+      maxWidth: '94vw',
+      maxHeight: '90vh',
+      autoFocus: false,
+      data: { mode: 'edit', admin: a, roles: this.roles, readOnly: true },
     });
   }
 

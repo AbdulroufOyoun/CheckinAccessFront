@@ -25,9 +25,10 @@ export class UserUnlocksPage implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly document = inject(DOCUMENT);
 
-  readonly perPage = 25;
+  readonly perPage = 20;
   isRTL = false;
   loading = true;
+  tableLoading = false;
   userId = 0;
   user: TenantUser | null = null;
   records: DoorUnlockRecord[] = [];
@@ -57,14 +58,14 @@ export class UserUnlocksPage implements OnInit {
 
   onFiltersChange(): void {
     this.currentPage = 1;
-    void this.loadRecords();
+    void this.loadRecords(true);
   }
 
   goToPage(page: number): void {
     const next = Math.min(Math.max(page, 1), this.lastPage || 1);
     if (next === this.currentPage) return;
     this.currentPage = next;
-    void this.loadRecords();
+    void this.loadRecords(false);
   }
 
   private async load(): Promise<void> {
@@ -81,8 +82,12 @@ export class UserUnlocksPage implements OnInit {
     }
   }
 
-  private async loadRecords(showLoading = true): Promise<void> {
-    if (showLoading) this.loading = true;
+  private async loadRecords(fullPage = true): Promise<void> {
+    if (fullPage) {
+      this.loading = true;
+    } else {
+      this.tableLoading = true;
+    }
     try {
       const page = await this.unlocksApi.listByUser(this.userId, {
         start: this.start || undefined,
@@ -101,10 +106,9 @@ export class UserUnlocksPage implements OnInit {
       this.total = 0;
       this.snackbar.show(this.errorText(error), 'error');
     } finally {
-      if (showLoading) {
-        this.loading = false;
-        this.cdr.detectChanges();
-      }
+      this.loading = false;
+      this.tableLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

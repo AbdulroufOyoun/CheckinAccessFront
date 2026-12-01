@@ -1,4 +1,23 @@
 /* ─── SHELL WRAPPER ─────────────────────────────────────── */
+.shell__nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 80;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--tenant-primary, #2563eb), transparent);
+  background-size: 45% 100%;
+  background-repeat: no-repeat;
+  animation: shell-nav-progress 0.7s ease-in-out infinite;
+}
+
+@keyframes shell-nav-progress {
+  0% { background-position: -40% 0; }
+  100% { background-position: 140% 0; }
+}
+
 .shell {
   display: flex;
   height: 100vh;
@@ -634,9 +653,35 @@ header.navbar.desktop-only {
   color: var(--tenant-primary, #2563eb);
 }
 
+.navbar__notif-btn--warn {
+  background: #FEF9C3;
+  border-color: #FDE047;
+  color: #A16207;
+}
+
+.navbar__notif-btn--danger {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
+
 .navbar__notif-btn:hover {
   background: #EFF6FF;
   border-color: #BFDBFE;
+}
+
+.navbar__notif-btn--warn:hover,
+.navbar__notif-btn--warn.navbar__notif-btn--active {
+  background: #FEF08A;
+  border-color: #FACC15;
+  color: #A16207;
+}
+
+.navbar__notif-btn--danger:hover,
+.navbar__notif-btn--danger.navbar__notif-btn--active {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
+  color: #B91C1C;
 }
 
 .navbar__notif-badge {
@@ -645,7 +690,7 @@ header.navbar.desktop-only {
   right: -4px;
   width: 17px;
   height: 17px;
-  background: #EF4444;
+  background: #EAB308;
   color: white;
   border-radius: 50%;
   font-size: 10px;
@@ -653,6 +698,14 @@ header.navbar.desktop-only {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.navbar__notif-badge--warn {
+  background: #EAB308;
+}
+
+.navbar__notif-badge--danger {
+  background: #EF4444;
 }
 
 .shell--rtl .navbar__notif-badge {
@@ -745,7 +798,7 @@ header.navbar.desktop-only {
 }
 
 .navbar__notif-dot--warning {
-  background: #F97316;
+  background: #EAB308;
 }
 
 .navbar__notif-dot--info {

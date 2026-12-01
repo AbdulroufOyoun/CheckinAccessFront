@@ -288,6 +288,10 @@ export class Apiendpointd {
     return this.mianUrl + 'locks';
   }
 
+  public static locksLowBattery(threshold = 30): string {
+    return `${this.locks}/low-battery?threshold=${threshold}`;
+  }
+
   public static lockById(id: number | string): string {
     return `${this.locks}/${id}`;
   }
@@ -372,6 +376,15 @@ export class Apiendpointd {
     if (lang) params.set('lang', lang);
     const q = params.toString();
     return `${this.doorUnlockHistory}/export.pdf${q ? `?${q}` : ''}`;
+  }
+
+  public static doorUnlockHistorySpreadsheet(start?: string, end?: string, lang?: string): string {
+    const params = new URLSearchParams();
+    if (start) params.set('start', start);
+    if (end) params.set('end', end);
+    if (lang) params.set('lang', lang);
+    const q = params.toString();
+    return `${this.doorUnlockHistory}/export.xlsx${q ? `?${q}` : ''}`;
   }
 
   public static educationReportsPdf(lang?: string): string {

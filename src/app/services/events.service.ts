@@ -40,6 +40,7 @@ export interface EventPause {
 export interface EventActivityLogRow {
   id: number;
   action: string;
+  admin_id?: number | null;
   admin_name?: string | null;
   created_at?: string;
   before?: Record<string, unknown> | null;
@@ -65,6 +66,8 @@ export interface EduEvent {
   attendees: EventUserRef[];
   supervisors: EventUserRef[];
   pauses?: EventPause[];
+  is_paused_now?: boolean;
+  active_pause_ends_at?: string | null;
   activity_logs?: EventActivityLogRow[];
   created_at?: string;
   updated_at?: string;
