@@ -49,6 +49,7 @@ import {
   LocksAlertsService,
   LowBatteryLockItem,
 } from '../../services/locks-alerts.service';
+import { visibleReports } from '../../reports/reports-catalog';
 
 type NavIcon =
   | 'dashboard'
@@ -240,7 +241,7 @@ export class AppShell implements OnInit, OnDestroy {
             labelKey: 'REPORTS',
             route: '/Reports',
             icon: 'reports',
-            visible: this.canProperty('view reports'),
+            visible: this.canSeeReportsHub(),
           },
         ],
       },
@@ -685,6 +686,10 @@ export class AppShell implements OnInit, OnDestroy {
 
   private canProperty(...permissions: string[]): boolean {
     return this.auth.hasModule('property') && this.auth.canAny(...permissions);
+  }
+
+  private canSeeReportsHub(): boolean {
+    return visibleReports(this.auth).length > 0;
   }
 
   private canManageCompoundAccess(): boolean {

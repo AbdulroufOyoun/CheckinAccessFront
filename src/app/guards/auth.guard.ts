@@ -164,8 +164,14 @@ export const establishmentOnboardingRedirectGuard: CanActivateFn = async () => {
   if (!auth.isLoggedIn()) {
     return router.createUrlTree(['/Login']);
   }
+  if (!auth.hasModule('property') || !auth.isSuperAdmin()) {
+    return true;
+  }
   const customization = inject(TenantCustomizationService);
-  const settings = await customization.loadSettings();
+  if (customization.settings()?.onboarding?.completed === true) {
+    return true;
+  }
+  await customization.loadSettings();
   const modules = auth.getUser()?.modules ?? [];
   const route = customization.resolveOnboardingRoute(modules, auth.isSuperAdmin());
   if (route) {

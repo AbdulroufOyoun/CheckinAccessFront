@@ -12,6 +12,7 @@ import {
   permissionGuard,
   tenantGuard,
 } from './guards/auth.guard';
+import { reportDetailGuard, reportsHubGuard } from './guards/reports.guard';
 
 export const routes: Routes = [
   {
@@ -158,12 +159,12 @@ export const routes: Routes = [
 
       {
         path: 'Reports',
-        canActivate: [moduleGuard('property'), permissionGuard('view reports')],
+        canActivate: [reportsHubGuard],
         loadComponent: () => import('./reports/reports-hub').then((m) => m.ReportsHub),
       },
       {
         path: 'Reports/:slug',
-        canActivate: [moduleGuard('property'), permissionGuard('view reports')],
+        canActivate: [reportDetailGuard],
         loadComponent: () =>
           import('./reports/report-detail-page').then((m) => m.ReportDetailPage),
       },

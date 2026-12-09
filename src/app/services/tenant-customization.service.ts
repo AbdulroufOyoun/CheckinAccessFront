@@ -71,26 +71,41 @@ export class TenantCustomizationService {
     }
   }
 
+  private settingsLoadPromise: Promise<TenantCustomizationPayload | null> | null = null;
+
   async loadSettings(force = false): Promise<TenantCustomizationPayload | null> {
     if (!force && this.settingsSignal()) {
       return this.settingsSignal();
     }
-    try {
-      const res = await this.api.get<ApiResponse<TenantCustomizationPayload>>(
-        Apiendpointd.tenantSettings,
-      );
-      const data = res.data ?? null;
-      this.settingsSignal.set(data);
-      if (data) {
-        this.applyFullSettings(data);
-        if (data.appearance?.logo_url) {
-          this.bumpLogoCacheBust();
-        }
-      }
-      return data;
-    } catch {
-      return null;
+    if (!force && this.settingsLoadPromise) {
+      return this.settingsLoadPromise;
     }
+    const run = async (): Promise<TenantCustomizationPayload | null> => {
+      try {
+        const res = await this.api.get<ApiResponse<TenantCustomizationPayload>>(
+          Apiendpointd.tenantSettings,
+        );
+        const data = res.data ?? null;
+        this.settingsSignal.set(data);
+        if (data) {
+          this.applyFullSettings(data);
+          if (data.appearance?.logo_url) {
+            this.bumpLogoCacheBust();
+          }
+        }
+        return data;
+      } catch {
+        return null;
+      } finally {
+        this.settingsLoadPromise = null;
+      }
+    };
+    if (force) {
+      this.settingsLoadPromise = null;
+      return run();
+    }
+    this.settingsLoadPromise = run();
+    return this.settingsLoadPromise;
   }
 
   async saveSettings(patch: Partial<TenantCustomizationPayload>): Promise<TenantCustomizationPayload | null> {
