@@ -159,7 +159,13 @@ export const routes: Routes = [
       {
         path: 'Reports',
         canActivate: [moduleGuard('property'), permissionGuard('view reports')],
-        loadComponent: () => import('./reports/reports').then((m) => m.Reports),
+        loadComponent: () => import('./reports/reports-hub').then((m) => m.ReportsHub),
+      },
+      {
+        path: 'Reports/:slug',
+        canActivate: [moduleGuard('property'), permissionGuard('view reports')],
+        loadComponent: () =>
+          import('./reports/report-detail-page').then((m) => m.ReportDetailPage),
       },
 
       {

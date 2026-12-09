@@ -81,7 +81,7 @@ export const NAV_SEARCH_PAGE_META: Record<string, NavSearchPageMeta> = {
     capabilities: ['add', 'edit'],
   },
   '/Reports': {
-    aliases: ['report', 'reports', 'door unlock', 'تقرير', 'تقارير', 'تقرير فتح الأبواب', 'فتح الابواب'],
+    aliases: ['report', 'reports', 'door unlock', 'تقرير', 'تقارير', 'تقرير فتح الأبواب', 'فتح الابواب', 'حجوزات', 'مستخدمين'],
     capabilities: [],
   },
   '/Education/Subjects': {

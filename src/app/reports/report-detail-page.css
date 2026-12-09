@@ -1,0 +1,32 @@
+@import './reports.css';
+
+.report-detail__top {
+  margin-bottom: 4px;
+}
+
+.rep-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 0 16px;
+}
+
+.rep-pager__btn {
+  padding: 8px 14px;
+  border-radius: var(--r-sm, 6px);
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--bg-card, #fff);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.rep-pager__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rep-pager__info {
+  font-size: 0.82rem;
+  color: var(--text-sub, #64748b);
+}

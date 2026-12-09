@@ -333,6 +333,14 @@ export class Apiendpointd {
     return this.mianUrl + 'me';
   }
 
+  public static get propertyOnboardingStatus(): string {
+    return this.mianUrl + 'property-onboarding/status';
+  }
+
+  public static get propertyOnboardingComplete(): string {
+    return this.mianUrl + 'property-onboarding/complete';
+  }
+
   public static get tenantSettings(): string {
     return this.mianUrl + 'tenant-settings';
   }
@@ -369,22 +377,50 @@ export class Apiendpointd {
     return this.apiRoot + 'tenant/logo';
   }
 
-  public static doorUnlockHistoryPdf(start?: string, end?: string, lang?: string): string {
+  public static doorUnlockHistoryPdf(
+    filters?: {
+      start?: string;
+      end?: string;
+      user_id?: number;
+      room_id?: number;
+      q?: string;
+      lang?: string;
+    },
+  ): string {
     const params = new URLSearchParams();
-    if (start) params.set('start', start);
-    if (end) params.set('end', end);
-    if (lang) params.set('lang', lang);
+    if (filters?.start) params.set('start', filters.start);
+    if (filters?.end) params.set('end', filters.end);
+    if (filters?.user_id) params.set('user_id', String(filters.user_id));
+    if (filters?.room_id) params.set('room_id', String(filters.room_id));
+    if (filters?.q?.trim()) params.set('q', filters.q.trim());
+    if (filters?.lang) params.set('lang', filters.lang);
     const q = params.toString();
     return `${this.doorUnlockHistory}/export.pdf${q ? `?${q}` : ''}`;
   }
 
-  public static doorUnlockHistorySpreadsheet(start?: string, end?: string, lang?: string): string {
+  public static doorUnlockHistorySpreadsheet(
+    filters?: {
+      start?: string;
+      end?: string;
+      user_id?: number;
+      room_id?: number;
+      q?: string;
+      lang?: string;
+    },
+  ): string {
     const params = new URLSearchParams();
-    if (start) params.set('start', start);
-    if (end) params.set('end', end);
-    if (lang) params.set('lang', lang);
+    if (filters?.start) params.set('start', filters.start);
+    if (filters?.end) params.set('end', filters.end);
+    if (filters?.user_id) params.set('user_id', String(filters.user_id));
+    if (filters?.room_id) params.set('room_id', String(filters.room_id));
+    if (filters?.q?.trim()) params.set('q', filters.q.trim());
+    if (filters?.lang) params.set('lang', filters.lang);
     const q = params.toString();
     return `${this.doorUnlockHistory}/export.xlsx${q ? `?${q}` : ''}`;
+  }
+
+  public static get doorUnlockFilterOptions(): string {
+    return `${this.doorUnlockHistory}/filter-options`;
   }
 
   public static educationReportsPdf(lang?: string): string {
@@ -395,6 +431,10 @@ export class Apiendpointd {
   //---------------------Users / Admins--------------------
   /** No trailing slash — Apache 301 on POST breaks user create on production. */
   public static get users(): string {
+    return this.mianUrl + 'users-management';
+  }
+
+  public static get usersExportBase(): string {
     return this.mianUrl + 'users-management';
   }
 

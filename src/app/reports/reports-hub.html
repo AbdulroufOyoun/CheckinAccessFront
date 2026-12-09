@@ -1,0 +1,27 @@
+<div class="reports-page" [class.reports-page--rtl]="isRTL">
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-title">{{ 'RPT_HUB_TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'RPT_HUB_SUBTITLE' | translate }}</p>
+    </div>
+  </div>
+
+  @if (loading) {
+    <app-page-skeleton variant="cards" [cards]="6" />
+  } @else if (!cards.length) {
+    <div class="rep-empty">{{ 'RPT_HUB_EMPTY' | translate }}</div>
+  } @else {
+    <div class="rpt-catalog">
+      @for (card of cards; track card.slug; let i = $index) {
+        <a class="rpt-card animate-up" [routerLink]="['/Reports', card.slug]" [style.animation-delay.ms]="i * 60">
+          <span class="rpt-card__icon" [attr.data-icon]="card.icon" aria-hidden="true"></span>
+          <span class="rpt-card__body">
+            <strong>{{ card.titleKey | translate }}</strong>
+            <small>{{ card.descKey | translate }}</small>
+          </span>
+          <span class="rpt-card__arrow" aria-hidden="true">›</span>
+        </a>
+      }
+    </div>
+  }
+</div>

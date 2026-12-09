@@ -26,11 +26,28 @@ export interface DoorUnlockPage {
 export class DoorUnlockService {
   private readonly api = inject(ApiService);
 
+  async filterOptions(): Promise<{
+    users: Array<{ id: number; name?: string | null }>;
+    rooms: Array<{ id: number; label?: string | null }>;
+  }> {
+    const raw = (await this.api.get(Apiendpointd.doorUnlockFilterOptions)) as ApiResponse<{
+      users?: Array<{ id: number; name?: string | null }>;
+      rooms?: Array<{ id: number; label?: string | null }>;
+    }>;
+    const data = raw.data || {};
+
+    return {
+      users: data.users ?? [],
+      rooms: data.rooms ?? [],
+    };
+  }
+
   async list(params?: {
     user_id?: number;
     room_id?: number;
     start?: string;
     end?: string;
+    q?: string;
     page?: number;
     per_page?: number;
   }): Promise<DoorUnlockPage> {
@@ -39,7 +56,8 @@ export class DoorUnlockService {
     if (params?.room_id) qs.set('room_id', String(params.room_id));
     if (params?.start) qs.set('start', params.start);
     if (params?.end) qs.set('end', params.end);
-    const perPage = params?.per_page === 50 ? 50 : 20;
+    if (params?.q?.trim()) qs.set('q', params.q.trim());
+    const perPage = params?.per_page === 50 ? 50 : (params?.per_page ?? 20);
     qs.set('page', String(Math.max(params?.page ?? 1, 1)));
     qs.set('per_page', String(perPage));
     const suffix = qs.toString() ? `?${qs}` : '';

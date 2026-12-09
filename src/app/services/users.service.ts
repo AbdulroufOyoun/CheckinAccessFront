@@ -25,6 +25,8 @@ export interface UsersPage {
   current_page?: number;
   last_page?: number;
   per_page?: number;
+  from?: number;
+  to?: number;
   success?: boolean;
   message?: string;
 }
@@ -58,6 +60,19 @@ export class UsersService {
 
   list(perPage = 100): Promise<UsersPage> {
     return this.api.get(`${Apiendpointd.users}?per_page=${perPage}`).then((raw) => this.unwrapPage(raw));
+  }
+
+  listPage(params?: { page?: number; per_page?: number; q?: string }): Promise<UsersPage> {
+    const qs = new URLSearchParams();
+    qs.set('per_page', String(params?.per_page ?? 25));
+    if (params?.page && params.page > 0) {
+      qs.set('page', String(params.page));
+    }
+    if (params?.q?.trim()) {
+      qs.set('q', params.q.trim());
+    }
+
+    return this.api.get(`${Apiendpointd.users}?${qs}`).then((raw) => this.unwrapPage(raw));
   }
 
   searchByName(userName: string, perPage = 100): Promise<UsersPage> {
@@ -193,6 +208,8 @@ export class UsersService {
       current_page?: number;
       last_page?: number;
       per_page?: number;
+      from?: number;
+      to?: number;
     };
 
     if (Array.isArray(res.data)) {
@@ -205,6 +222,8 @@ export class UsersService {
         current_page: res.current_page,
         last_page: res.last_page,
         per_page: res.per_page,
+        from: res.from,
+        to: res.to,
       };
     }
 

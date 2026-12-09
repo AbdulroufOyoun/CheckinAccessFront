@@ -1,0 +1,195 @@
+@if (def) {
+<div class="reports-page report-detail" [class.reports-page--rtl]="isRTL">
+  <div class="report-detail__top">
+    <button type="button" class="btn-secondary" (click)="back()">{{ 'RPT_BACK_HUB' | translate }}</button>
+  </div>
+
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-title">{{ def.titleKey | translate }}</h1>
+      <p class="page-subtitle">
+        @if (loading) {
+          —
+        } @else if (def.paginated && total && pageFrom) {
+          {{ 'REP_PAGE_RANGE' | translate: { from: pageFrom, to: pageTo, total: total } }}
+        } @else if (total) {
+          {{ 'RPT_TOTAL_ROWS' | translate: { n: total } }}
+        } @else {
+          {{ def.descKey | translate }}
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" type="button" [disabled]="loading" (click)="load()">
+        {{ 'REP_REFRESH' | translate }}
+      </button>
+      @if (def.exportPdf) {
+        <button class="btn-secondary" type="button" [disabled]="exportBusy || loading" (click)="export('pdf')">
+          {{ 'RPT_EXPORT_PDF' | translate }}
+        </button>
+      }
+      @if (def.exportCsv) {
+        <button class="btn-secondary" type="button" [disabled]="exportBusy || loading" (click)="export('csv')">
+          {{ 'RPT_EXPORT_CSV' | translate }}
+        </button>
+      }
+      @if (def.exportXlsx) {
+        <button class="btn-primary" type="button" [disabled]="exportBusy || loading" (click)="export('xlsx')">
+          {{ 'RPT_EXPORT_EXCEL' | translate }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-left">
+      @if (slug !== 'edu-summary') {
+        <div class="search-wrap">
+          <input
+            class="search-input"
+            type="search"
+            [(ngModel)]="search"
+            (ngModelChange)="onSearchInput()"
+            [placeholder]="'RPT_SEARCH_PLACEHOLDER' | translate"
+          />
+        </div>
+      }
+
+      @if (slug === 'door-unlocks') {
+        <div class="filter-group">
+          <span class="filter-label">{{ 'REP_FILTER_FROM' | translate }}</span>
+          <input class="date-input" type="date" [(ngModel)]="start" (ngModelChange)="onFiltersChange()" />
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">{{ 'REP_FILTER_TO' | translate }}</span>
+          <input class="date-input" type="date" [(ngModel)]="end" (ngModelChange)="onFiltersChange()" />
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">{{ 'REP_COL_USER' | translate }}</span>
+          <select class="date-input" [(ngModel)]="userId" (ngModelChange)="onFiltersChange()">
+            <option [ngValue]="null">{{ 'RPT_FILTER_ALL' | translate }}</option>
+            @for (u of filterUsers; track u.id) {
+              <option [ngValue]="u.id">{{ u.name || u.id }}</option>
+            }
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">{{ 'REP_COL_ROOM' | translate }}</span>
+          <select class="date-input" [(ngModel)]="roomId" (ngModelChange)="onFiltersChange()">
+            <option [ngValue]="null">{{ 'RPT_FILTER_ALL' | translate }}</option>
+            @for (r of filterRooms; track r.id) {
+              <option [ngValue]="r.id">{{ r.label || r.id }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (slug === 'bookings') {
+        <div class="filter-group">
+          <span class="filter-label">{{ 'RPT_COL_STATUS' | translate }}</span>
+          <select class="date-input" [(ngModel)]="statusFilter" (ngModelChange)="onFiltersChange()">
+            <option value="">{{ 'RPT_FILTER_ALL' | translate }}</option>
+            <option value="active">{{ 'BOOK_STATUS_ACTIVE' | translate }}</option>
+            <option value="paused">{{ 'BOOK_STATUS_PAUSED' | translate }}</option>
+            <option value="cancelled">{{ 'BOOK_STATUS_CANCELLED' | translate }}</option>
+          </select>
+        </div>
+      }
+
+      @if (slug === 'edu-enrollments') {
+        <div class="filter-group">
+          <span class="filter-label">{{ 'RPT_COL_TERM' | translate }}</span>
+          <select class="date-input" [(ngModel)]="termFilter" (ngModelChange)="onFiltersChange()">
+            <option [ngValue]="null">{{ 'RPT_FILTER_ALL' | translate }}</option>
+            @for (t of terms; track t.id) {
+              <option [ngValue]="t.id">{{ isRTL && t.name_ar ? t.name_ar : t.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">{{ 'RPT_COL_STATUS' | translate }}</span>
+          <select class="date-input" [(ngModel)]="statusFilter" (ngModelChange)="onFiltersChange()">
+            <option value="">{{ 'RPT_FILTER_ALL' | translate }}</option>
+            <option value="enrolled">{{ 'EDU_REP_STATUS_ENROLLED' | translate }}</option>
+            <option value="dropped">{{ 'EDU_REP_STATUS_DROPPED' | translate }}</option>
+            <option value="completed">{{ 'EDU_REP_STATUS_COMPLETED' | translate }}</option>
+            <option value="pending">{{ 'EDU_REP_STATUS_PENDING' | translate }}</option>
+          </select>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (slug === 'edu-summary' && summary && !loading) {
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-value">{{ summary.subjects_count }}</div>
+        <div class="kpi-label">{{ 'EDU_REP_SUBJECTS' | translate }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value">{{ summary.sections_count }}</div>
+        <div class="kpi-label">{{ 'EDU_REP_SECTIONS' | translate }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value">{{ summary.enrollments_total }}</div>
+        <div class="kpi-label">{{ 'EDU_REP_ENROLLMENTS' | translate }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value">{{ summary.students_enrolled }}</div>
+        <div class="kpi-label">{{ 'EDU_REP_STUDENTS' | translate }}</div>
+      </div>
+    </div>
+  }
+
+  @if (loading && !rows.length) {
+    <app-page-skeleton variant="table" [rows]="8" [cols]="columns.length || 5" />
+  } @else if (!rows.length) {
+    <div class="rep-empty">{{ 'REP_EMPTY' | translate }}</div>
+  } @else {
+    <div class="table-card animate-up">
+      <div class="table-wrap">
+        <table class="res-table">
+          <thead>
+            <tr>
+              @for (col of columns; track col.key) {
+                <th>{{ col.labelKey | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track $index) {
+              <tr>
+                @for (col of columns; track col.key) {
+                  <td>
+                    @if (col.key === 'when' && row['_iso']) {
+                      {{ row['_iso'] | tenantDateTime }}
+                    } @else {
+                      {{ row[col.key] }}
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (def.paginated && lastPage > 1) {
+      <nav class="rep-pager" [attr.aria-label]="'PAG_NAV' | translate">
+        <button type="button" class="rep-pager__btn" (click)="goToPage(currentPage - 1)"
+          [disabled]="currentPage <= 1 || loading">
+          {{ 'PAG_PREV' | translate }}
+        </button>
+        <span class="rep-pager__info">
+          {{ 'PAG_PAGE' | translate: { page: currentPage, last: lastPage } }}
+        </span>
+        <button type="button" class="rep-pager__btn" (click)="goToPage(currentPage + 1)"
+          [disabled]="currentPage >= lastPage || loading">
+          {{ 'PAG_NEXT' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</div>
+}
