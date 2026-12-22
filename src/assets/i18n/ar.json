@@ -902,6 +902,7 @@
   "ROLE_PERM_VIEW_REPORTS": "عرض التقارير",
   "ROLE_PERM_MANAGE_LOCKS": "إدارة الأقفال والبطاقات",
   "ROLE_PERM_MANAGE_MAINTENANCE": "إدارة طلبات الصيانة",
+  "ROLE_PERM_MANAGE_TENANT_SETTINGS": "إدارة إعدادات المنشأة",
   "ROLE_PERM_MANAGE_EDUCATION": "إدارة التعليم والجداول",
   "ROLE_PERM_MANAGE_ENROLLMENTS": "إدارة التسجيلات",
   "ROLE_PERM_VIEW_EDUCATION_REPORTS": "عرض تقارير التعليم",

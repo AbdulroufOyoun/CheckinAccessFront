@@ -902,6 +902,7 @@
   "ROLE_PERM_VIEW_REPORTS": "View reports",
   "ROLE_PERM_MANAGE_LOCKS": "Manage locks and cards",
   "ROLE_PERM_MANAGE_MAINTENANCE": "Manage maintenance requests",
+  "ROLE_PERM_MANAGE_TENANT_SETTINGS": "Manage tenant settings",
   "ROLE_PERM_MANAGE_EDUCATION": "Manage education and schedules",
   "ROLE_PERM_MANAGE_ENROLLMENTS": "Manage enrollments",
   "ROLE_PERM_VIEW_EDUCATION_REPORTS": "View education reports",
