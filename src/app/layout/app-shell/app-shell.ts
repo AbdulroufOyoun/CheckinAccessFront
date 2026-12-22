@@ -32,6 +32,7 @@ import { firstValueFrom, Subscription } from 'rxjs';
 import { ChangePassword } from '../../dialog/change-password/change-password';
 import { ConfirmDialog } from '../../dialog/confirm-dialog/confirm-dialog';
 import { TenantUser, UsersService } from '../../services/users.service';
+import { MaintenanceService } from '../../services/maintenance.service';
 import { RealtimeService } from '../../services/realtime.service';
 import {
   NAV_SEARCH_PAGE_META,
@@ -69,7 +70,8 @@ type NavIcon =
   | 'roles'
   | 'locks'
   | 'events'
-  | 'trash';
+  | 'trash'
+  | 'maintenance';
 
 interface NavItem {
   labelKey: string;
@@ -115,6 +117,7 @@ export class AppShell implements OnInit, OnDestroy {
   private readonly realtime = inject(RealtimeService);
   private readonly locale = inject(LocaleService);
   private readonly locksAlerts = inject(LocksAlertsService);
+  readonly maintenance = inject(MaintenanceService);
   readonly tenantCustomization = inject(TenantCustomizationService);
   readonly mobileLayout = inject(MobileLayoutService);
 
@@ -310,6 +313,12 @@ export class AppShell implements OnInit, OnDestroy {
             visible: this.auth.can('manage users'),
           },
           {
+            labelKey: 'MNT_NAV',
+            route: '/Maintenance',
+            icon: 'maintenance',
+            visible: this.auth.can('manage maintenance'),
+          },
+          {
             labelKey: 'COMPOUND_ACCESS_NAV',
             route: '/CompoundAccess',
             icon: 'locks',
@@ -388,6 +397,9 @@ export class AppShell implements OnInit, OnDestroy {
         this.user = user;
         this.refreshNavSections();
         this.connectRealtime(user);
+        if (this.auth.can('manage maintenance')) {
+          this.maintenance.refreshPendingCount();
+        }
         void this.tenantCustomization.loadSettings().then(() => {
           this.refreshNavSections();
           this.syncWelcomeBanner(user);

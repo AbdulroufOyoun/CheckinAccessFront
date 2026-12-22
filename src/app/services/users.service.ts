@@ -17,6 +17,26 @@ export interface TenantUser {
   mobile_device_id?: string | null;
   mobile_device_platform?: string | null;
   mobile_device_bound_at?: string | null;
+  mobile_device_reset?: MobileDeviceResetSummary;
+}
+
+export interface MobileDeviceResetSummary {
+  last_reset_at: string | null;
+  next_allowed_at: string | null;
+  cooldown_days: number;
+  in_cooldown: boolean;
+  can_override: boolean;
+}
+
+export interface MobileDeviceResetLog {
+  id: number;
+  admin_id: number | null;
+  admin_name: string | null;
+  previous_device_id: string | null;
+  previous_platform: string | null;
+  previous_bound_at: string | null;
+  cooldown_overridden: boolean;
+  created_at: string;
 }
 
 export interface UsersPage {
@@ -144,12 +164,20 @@ export class UsersService {
     });
   }
 
-  clearMobileDevice(id: number): Promise<ApiResponse<unknown>> {
-    return this.api.post(Apiendpointd.userClearMobileDevice(id), {}).then((res) => {
+  clearMobileDevice(id: number, override = false): Promise<ApiResponse<unknown>> {
+    const body = override ? { override: true } : {};
+    return this.api.post(Apiendpointd.userClearMobileDevice(id), body).then((res) => {
       this.showCache.delete(id);
       this.showInflight.delete(id);
       return res as ApiResponse<unknown>;
     });
+  }
+
+  mobileDeviceResetLogs(id: number, page = 1, perPage = 10): Promise<PaginatedPayload<MobileDeviceResetLog>> {
+    const qs = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+    return this.api.get<PaginatedPayload<MobileDeviceResetLog>>(
+      `${Apiendpointd.userMobileDeviceResets(id)}?${qs}`,
+    );
   }
 
   userBookings(

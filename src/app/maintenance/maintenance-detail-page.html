@@ -1,0 +1,192 @@
+<div class="rp mnt" [class.rp--rtl]="isRTL" [dir]="isRTL ? 'rtl' : 'ltr'">
+  <header class="rp__header">
+    <div>
+      <p class="rp__eyebrow">{{ 'MNT_PAGE_TITLE' | translate }}</p>
+      <h1 class="rp__title">
+        @if (request) {
+        {{ request.title }}
+        } @else {
+        {{ 'MNT_DETAIL_TITLE' | translate }}
+        }
+      </h1>
+      @if (request) {
+      <p class="rp__subtitle" dir="ltr">{{ request.reference || '#' + request.id }}</p>
+      }
+    </div>
+    <div class="rp__actions">
+      <button type="button" class="rp-btn rp-btn--ghost" (click)="goBack()">
+        {{ 'MNT_BACK' | translate }}
+      </button>
+    </div>
+  </header>
+
+  @if (loading && !request) {
+  <app-page-skeleton variant="table" [rows]="5" [cols]="3" />
+  } @else if (notFound || !request) {
+  <div class="rp-empty">
+    <strong>{{ 'MNT_NOT_FOUND' | translate }}</strong>
+  </div>
+  } @else {
+  <div class="mnt-detail">
+    <div class="mnt-detail__grid">
+      <div class="mnt-detail">
+        <section class="mnt-card">
+          <div class="mnt-card__head">
+            <h2>{{ 'MNT_DETAIL_INFO' | translate }}</h2>
+            <div class="d-flex gap-2 flex-wrap">
+              <span class="mnt-priority mnt-priority--{{ request.priority }}">{{ priorityKey(request.priority) | translate }}</span>
+              <span class="mnt-status mnt-status--{{ request.status }}">{{ statusKey(request.status) | translate }}</span>
+            </div>
+          </div>
+          <dl class="mnt-dl mb-3">
+            <div>
+              <dt>{{ 'MNT_COL_STUDENT' | translate }}</dt>
+              <dd>
+                @if (request.user?.id) {
+                <a [routerLink]="['/Users', request.user!.id]">{{ request.user?.name || '#' + request.user?.id }}</a>
+                } @else {
+                —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_DETAIL_CONTACT' | translate }}</dt>
+              <dd dir="ltr">{{ request.user?.mobile || request.user?.email || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_COL_CREATED' | translate }}</dt>
+              <dd>{{ formatDateTime(request.created_at) }}</dd>
+            </div>
+            @if (request.resolved_at) {
+            <div>
+              <dt>{{ 'MNT_DETAIL_RESOLVED_AT' | translate }}</dt>
+              <dd>{{ formatDateTime(request.resolved_at) }}</dd>
+            </div>
+            }
+            @if (request.cancelled_at) {
+            <div>
+              <dt>{{ 'MNT_DETAIL_CANCELLED_AT' | translate }}</dt>
+              <dd>{{ formatDateTime(request.cancelled_at) }}</dd>
+            </div>
+            }
+          </dl>
+          <h2>{{ 'MNT_DETAIL_DESCRIPTION' | translate }}</h2>
+          @if (request.description) {
+          <p class="mnt-desc">{{ request.description }}</p>
+          } @else {
+          <p class="mnt-desc mnt-desc--empty">{{ 'MNT_DETAIL_NO_DESCRIPTION' | translate }}</p>
+          }
+        </section>
+
+        <section class="mnt-card">
+          <h2>{{ 'MNT_DETAIL_LOCATION' | translate }}</h2>
+          <dl class="mnt-dl">
+            <div>
+              <dt>{{ 'MNT_LOC_BUILDING' | translate }}</dt>
+              <dd>{{ request.location.building?.name || request.location.building?.number || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_LOC_FLOOR' | translate }}</dt>
+              <dd>{{ request.location.floor?.number ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_LOC_ROOM' | translate }}</dt>
+              <dd>{{ request.location.room?.number || request.location.room?.name || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_LOC_LOCK' | translate }}</dt>
+              <dd>{{ request.location.lock?.name || '—' }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="mnt-card">
+          <h2>{{ 'MNT_DETAIL_PHOTOS' | translate }}</h2>
+          @if (!request.photos?.length) {
+          <p class="mnt-desc mnt-desc--empty">{{ 'MNT_DETAIL_NO_PHOTOS' | translate }}</p>
+          } @else {
+          <div class="mnt-photos">
+            @for (photo of request.photos; track photo.id) {
+            <button type="button" class="mnt-photo" (click)="openPhoto(photo)">
+              @if (photoUrls[photo.id]) {
+              <img [src]="photoUrls[photo.id]" alt="" loading="lazy" />
+              } @else {
+              <span class="mnt-photo__placeholder">{{ 'LOADING' | translate }}</span>
+              }
+            </button>
+            }
+          </div>
+          }
+        </section>
+      </div>
+
+      <div class="mnt-detail">
+        <section class="mnt-card">
+          <h2>{{ 'MNT_DETAIL_CHANGE_STATUS' | translate }}</h2>
+          @if (request.admin_note) {
+          <p class="mnt-admin-note mb-3">{{ request.admin_note }}</p>
+          }
+          @if (!request.allowed_next_statuses.length) {
+          <p class="mnt-final-note">{{ 'MNT_DETAIL_FINAL' | translate }}</p>
+          } @else {
+          <div class="mnt-status-form">
+            <div class="mnt-status-options" role="radiogroup">
+              @for (s of request.allowed_next_statuses; track s) {
+              <button type="button" class="mnt-status-option" role="radio" [class.is-on]="nextStatus === s"
+                [attr.aria-checked]="nextStatus === s" (click)="selectNext(s)">
+                {{ statusKey(s) | translate }}
+              </button>
+              }
+            </div>
+            <label class="form-label mb-0" for="mntAdminNote">{{ 'MNT_DETAIL_ADMIN_NOTE' | translate }}</label>
+            <textarea id="mntAdminNote" class="form-control" rows="3" maxlength="2000" [(ngModel)]="adminNote"
+              [placeholder]="'MNT_DETAIL_ADMIN_NOTE_HINT' | translate"></textarea>
+            <button type="button" class="btn btn-primary" [disabled]="!nextStatus || saving" (click)="saveStatus()">
+              @if (saving) {
+              <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+              }
+              {{ 'MNT_DETAIL_SAVE_STATUS' | translate }}
+            </button>
+          </div>
+          }
+        </section>
+
+        <section class="mnt-card">
+          <h2>{{ 'MNT_DETAIL_HISTORY' | translate }}</h2>
+          <ul class="mnt-timeline">
+            @for (log of request.status_logs; track log.id) {
+            <li class="mnt-timeline__item">
+              <div class="mnt-timeline__head">
+                <span class="mnt-status mnt-status--{{ log.to_status }}">{{ statusKey(log.to_status) | translate }}</span>
+                <span class="mnt-timeline__actor-type mnt-timeline__actor-type--{{ log.actor_type }}">
+                  {{ (log.actor_type === 'admin' ? 'MNT_ACTOR_ADMIN' : 'MNT_ACTOR_STUDENT') | translate }}
+                </span>
+                <span class="mnt-timeline__actor">{{ log.actor_name || '—' }}</span>
+              </div>
+              <span class="mnt-timeline__date">
+                @if (log.from_status) {
+                {{ statusKey(log.from_status) | translate }} → {{ statusKey(log.to_status) | translate }} ·
+                } @else {
+                {{ 'MNT_LOG_CREATED' | translate }} ·
+                }
+                {{ formatDateTime(log.created_at) }}
+              </span>
+              @if (log.note) {
+              <p class="mnt-timeline__note">{{ log.note }}</p>
+              }
+            </li>
+            }
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (lightboxUrl) {
+  <div class="mnt-lightbox" role="dialog" aria-modal="true" (click)="closeLightbox()" (keydown.escape)="closeLightbox()"
+    tabindex="-1">
+    <img [src]="lightboxUrl" alt="" />
+  </div>
+  }
+</div>

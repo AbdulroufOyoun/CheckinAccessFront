@@ -16,6 +16,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { TenantCustomizationService } from '../services/tenant-customization.service';
 import { SnackbarService } from '../services/snackbar.service';
 import { LocaleService } from '../services/locale.service';
+import { AuthService } from '../services/auth.service';
 import {
   TENANT_LABEL_GROUPS,
   TENANT_LABEL_KEYS,
@@ -76,6 +77,7 @@ export class TenantSettingsPanel implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   readonly locale = inject(LocaleService);
   private readonly translate = inject(TranslateService);
+  private readonly auth = inject(AuthService);
 
   activeTab = 1;
   saving = false;
@@ -134,6 +136,16 @@ export class TenantSettingsPanel implements OnInit, OnDestroy {
     footer_ar: '',
     footer_en: '',
     primary_color: '',
+  };
+
+  get isSuperAdmin(): boolean {
+    return this.auth.isSuperAdmin();
+  }
+
+  readonly cooldownPresets = [0, 1, 3, 7, 14, 30];
+  readonly maxCooldownDays = 365;
+  mobileAccess = {
+    device_reset_cooldown_days: 0,
   };
 
   labelOverridesAr: Record<string, string> = {};
@@ -463,6 +475,18 @@ export class TenantSettingsPanel implements OnInit, OnDestroy {
     });
   }
 
+  setCooldownPreset(days: number): void {
+    this.mobileAccess.device_reset_cooldown_days = days;
+  }
+
+  async saveMobileAccess(): Promise<void> {
+    if (!this.isSuperAdmin) return;
+    const raw = Math.floor(Number(this.mobileAccess.device_reset_cooldown_days) || 0);
+    const days = Math.min(this.maxCooldownDays, Math.max(0, raw));
+    this.mobileAccess.device_reset_cooldown_days = days;
+    await this.save({ mobile_access: { device_reset_cooldown_days: days } });
+  }
+
   private saveErrorMessage(err: unknown): string {
     if (err instanceof HttpErrorResponse && typeof err.error?.message === 'string' && err.error.message.trim()) {
       return err.error.message.trim();
@@ -553,6 +577,7 @@ export class TenantSettingsPanel implements OnInit, OnDestroy {
       this.pdf.footer_ar = p.footer_text?.ar ?? '';
       this.pdf.footer_en = p.footer_text?.en ?? '';
     }
+    this.mobileAccess.device_reset_cooldown_days = Number(data.mobile_access?.device_reset_cooldown_days ?? 0);
     for (const key of this.labelKeys) {
       this.labelOverridesAr[key] = data.label_overrides?.ar?.[key] ?? '';
       this.labelOverridesEn[key] = data.label_overrides?.en?.[key] ?? '';

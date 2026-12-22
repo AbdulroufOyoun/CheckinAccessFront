@@ -27,7 +27,7 @@ import { SnackbarService } from '../services/snackbar.service';
 
 import { AuthService } from '../services/auth.service';
 
-import { TenantUser, UsersService } from '../services/users.service';
+import { MobileDeviceResetLog, TenantUser, UsersService } from '../services/users.service';
 import { TenantDateTimeService } from '../services/tenant-date-time.service';
 
 import { AddUser } from '../dialog/add-user/add-user';
@@ -211,6 +211,12 @@ export class UserDetailPage implements OnInit, OnDestroy {
 
   mobileResetBusy = false;
 
+  resetLogs: MobileDeviceResetLog[] = [];
+  resetLogsLoading = false;
+  resetLogsPage = 1;
+  resetLogsLastPage = 1;
+  resetLogsTotal = 0;
+
   ngOnInit(): void {
 
     this.isRTL =
@@ -309,6 +315,43 @@ export class UserDetailPage implements OnInit, OnDestroy {
     if (!raw) return '';
     const formatted = this.tenantDateTime.formatDateTime(raw);
     return this.translate.instant('USR_MOBILE_BOUND_AT', { date: formatted });
+  }
+
+  get resetInCooldown(): boolean {
+    return this.user?.mobile_device_reset?.in_cooldown === true;
+  }
+
+  get resetCanOverride(): boolean {
+    return this.user?.mobile_device_reset?.can_override === true;
+  }
+
+  get resetCooldownDays(): number {
+    return Number(this.user?.mobile_device_reset?.cooldown_days ?? 0);
+  }
+
+  get nextAllowedLabel(): string {
+    const raw = this.user?.mobile_device_reset?.next_allowed_at;
+    return raw ? this.tenantDateTime.formatDateTime(raw) : '';
+  }
+
+  formatDateTime(raw: string | null | undefined): string {
+    return raw ? this.tenantDateTime.formatDateTime(raw) : '—';
+  }
+
+  resetLogDeviceLabel(log: MobileDeviceResetLog): string {
+    if (!log.previous_device_id) {
+      return this.translate.instant('USR_MDR_LOG_NO_DEVICE');
+    }
+    const platform = (log.previous_platform || '').toLowerCase();
+    const prefix = platform === 'ios' ? 'iOS' : platform === 'android' ? 'Android' : platform || 'Device';
+    const id = log.previous_device_id;
+    const short = id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
+    return `${prefix} · ${short}`;
+  }
+
+  async loadMoreResetLogs(): Promise<void> {
+    if (this.resetLogsLoading || this.resetLogsPage >= this.resetLogsLastPage) return;
+    await this.loadResetLogs(this.resetLogsPage + 1);
   }
 
   get filteredBookings(): BookingRow[] {
@@ -519,16 +562,25 @@ export class UserDetailPage implements OnInit, OnDestroy {
 
   async clearMobileDevice(): Promise<void> {
     if (!this.user || !this.canManageUsers || !this.hasMobileDevice || this.mobileResetBusy) return;
-    const ok = await this.openMobileDeviceResetConfirm();
+    const override = this.resetInCooldown;
+    if (override && !this.resetCanOverride) return;
+    const ok = await this.openMobileDeviceResetConfirm(override);
     if (!ok) return;
     this.mobileResetBusy = true;
     this.cdr.detectChanges();
     try {
-      await this.usersApi.clearMobileDevice(this.user.id);
+      await this.usersApi.clearMobileDevice(this.user.id, override);
       this.snackbar.show(this.translate.instant('USR_MOBILE_DEVICE_RESET_OK'), 'success');
       void this.load({ force: true });
     } catch (e: unknown) {
-      this.snackbar.show(this.err(e), 'error');
+      const data = (e as { error?: { data?: { reason?: string; next_allowed_at?: string } } })?.error?.data;
+      if (data?.reason === 'mobile_device_reset_cooldown') {
+        const date = data.next_allowed_at ? this.tenantDateTime.formatDateTime(data.next_allowed_at) : '';
+        this.snackbar.show(this.translate.instant('USR_MDR_COOLDOWN_BLOCKED', { date }), 'error');
+        void this.load({ force: true });
+      } else {
+        this.snackbar.show(this.err(e), 'error');
+      }
     } finally {
       this.mobileResetBusy = false;
       this.cdr.detectChanges();
@@ -607,6 +659,10 @@ export class UserDetailPage implements OnInit, OnDestroy {
 
 
 
+      if (this.canManageUsers) {
+        void this.loadResetLogs(1);
+      }
+
       if (this.canSeeBookings) {
 
         void this.loadBookings(seq);
@@ -656,6 +712,30 @@ export class UserDetailPage implements OnInit, OnDestroy {
   }
 
 
+
+  private async loadResetLogs(page: number): Promise<void> {
+    const userId = this.userId;
+    if (!userId) return;
+    this.resetLogsLoading = true;
+    this.cdr.detectChanges();
+    try {
+      const res = await this.usersApi.mobileDeviceResetLogs(userId, page);
+      if (userId !== this.userId) return;
+      const rows = Array.isArray(res.data) ? res.data : [];
+      this.resetLogs = page === 1 ? rows : [...this.resetLogs, ...rows];
+      this.resetLogsPage = Number(res.current_page ?? page);
+      this.resetLogsLastPage = Math.max(1, Number(res.last_page ?? 1));
+      this.resetLogsTotal = Number(res.total ?? this.resetLogs.length);
+    } catch {
+      if (page === 1) {
+        this.resetLogs = [];
+        this.resetLogsTotal = 0;
+      }
+    } finally {
+      this.resetLogsLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
 
   private async loadBookings(seq: number): Promise<void> {
 
@@ -961,7 +1041,7 @@ export class UserDetailPage implements OnInit, OnDestroy {
 
 
 
-  private async openMobileDeviceResetConfirm(): Promise<boolean> {
+  private async openMobileDeviceResetConfirm(override = false): Promise<boolean> {
 
     if (!this.user) return false;
 
@@ -977,15 +1057,15 @@ export class UserDetailPage implements OnInit, OnDestroy {
 
         variant: 'warning',
 
-        titleKey: 'USR_MOBILE_RESET_DIALOG_TITLE',
+        titleKey: override ? 'USR_MDR_OVERRIDE_DIALOG_TITLE' : 'USR_MOBILE_RESET_DIALOG_TITLE',
 
-        messageKey: 'USR_MOBILE_RESET_DIALOG_MESSAGE',
+        messageKey: override ? 'USR_MDR_OVERRIDE_DIALOG_MESSAGE' : 'USR_MOBILE_RESET_DIALOG_MESSAGE',
 
-        messageParams: { name: this.user.name },
+        messageParams: { name: this.user.name, date: this.nextAllowedLabel },
 
         hintKey: 'USR_MOBILE_RESET_DIALOG_HINT',
 
-        confirmKey: 'USR_MOBILE_DEVICE_RESET',
+        confirmKey: override ? 'USR_MDR_RESET_OVERRIDE' : 'USR_MOBILE_DEVICE_RESET',
 
         preview: {
 

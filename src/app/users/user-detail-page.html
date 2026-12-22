@@ -138,7 +138,9 @@
         </div>
 
         @if (hasMobileDevice) {
-        <button type="button" class="ud-mobile-card__reset" (click)="clearMobileDevice()" [disabled]="mobileResetBusy">
+        <button type="button" class="ud-mobile-card__reset" (click)="clearMobileDevice()"
+          [disabled]="mobileResetBusy || (resetInCooldown && !resetCanOverride)"
+          [class.ud-mobile-card__reset--override]="resetInCooldown && resetCanOverride">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 6h18" />
@@ -147,8 +149,62 @@
             <path d="M10 11v6" />
             <path d="M14 11v6" />
           </svg>
-          {{ mobileResetBusy ? ('LOADING' | translate) : ('USR_MOBILE_DEVICE_RESET' | translate) }}
+          {{ mobileResetBusy ? ('LOADING' | translate) : ((resetInCooldown && resetCanOverride ? 'USR_MDR_RESET_OVERRIDE' : 'USR_MOBILE_DEVICE_RESET') | translate) }}
         </button>
+        }
+      </div>
+
+      @if (resetInCooldown) {
+      <div class="ud-mdr-cooldown" role="status">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 6v6l4 2" />
+        </svg>
+        <span>
+          {{ 'USR_MDR_COOLDOWN_ACTIVE' | translate: { date: nextAllowedLabel, days: resetCooldownDays } }}
+          @if (resetCanOverride) {
+          <strong>{{ 'USR_MDR_COOLDOWN_OVERRIDE_HINT' | translate }}</strong>
+          }
+        </span>
+      </div>
+      } @else if (resetCooldownDays > 0) {
+      <p class="ud-mdr-policy">{{ 'USR_MDR_COOLDOWN_POLICY' | translate: { days: resetCooldownDays } }}</p>
+      }
+
+      <div class="ud-mdr-log">
+        <div class="ud-mdr-log__head">
+          <h3>{{ 'USR_MDR_LOG_TITLE' | translate }}</h3>
+          @if (resetLogsTotal > 0) {
+          <span class="ud-mdr-log__count">{{ resetLogsTotal }}</span>
+          }
+        </div>
+        @if (resetLogsLoading && !resetLogs.length) {
+        <p class="ud-mdr-log__empty">{{ 'LOADING' | translate }}</p>
+        } @else if (!resetLogs.length) {
+        <p class="ud-mdr-log__empty">{{ 'USR_MDR_LOG_EMPTY' | translate }}</p>
+        } @else {
+        <ul class="ud-mdr-log__list">
+          @for (log of resetLogs; track log.id) {
+          <li class="ud-mdr-log__item">
+            <div class="ud-mdr-log__main">
+              <strong>{{ log.admin_name || ('USR_MDR_LOG_UNKNOWN_ADMIN' | translate) }}</strong>
+              <span class="ud-mdr-log__date">{{ formatDateTime(log.created_at) }}</span>
+            </div>
+            <div class="ud-mdr-log__meta">
+              <span dir="ltr">{{ resetLogDeviceLabel(log) }}</span>
+              @if (log.cooldown_overridden) {
+              <span class="ud-mdr-log__badge">{{ 'USR_MDR_LOG_OVERRIDDEN' | translate }}</span>
+              }
+            </div>
+          </li>
+          }
+        </ul>
+        @if (resetLogsPage < resetLogsLastPage) {
+        <button type="button" class="ud-mdr-log__more" (click)="loadMoreResetLogs()" [disabled]="resetLogsLoading">
+          {{ (resetLogsLoading ? 'LOADING' : 'USR_MDR_LOG_MORE') | translate }}
+        </button>
+        }
         }
       </div>
     </section>

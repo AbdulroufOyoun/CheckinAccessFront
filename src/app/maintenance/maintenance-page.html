@@ -1,0 +1,138 @@
+<div class="rp mnt" [class.rp--rtl]="isRTL" [dir]="isRTL ? 'rtl' : 'ltr'">
+  <header class="rp__header">
+    <div>
+      <p class="rp__eyebrow">{{ 'MNT_PAGE_EYEBROW' | translate }}</p>
+      <h1 class="rp__title">{{ 'MNT_PAGE_TITLE' | translate }}</h1>
+      <p class="rp__subtitle">
+        @if (loading) {
+        <span class="rp__skel" aria-hidden="true"></span>
+        } @else {
+        {{ 'MNT_PAGE_COUNT' | translate: { n: total } }}
+        }
+      </p>
+    </div>
+    <div class="rp__actions">
+      <button type="button" class="rp-btn rp-btn--ghost" (click)="reload()" [disabled]="loading">
+        {{ loading ? ('LOADING' | translate) : ('MNT_REFRESH' | translate) }}
+      </button>
+    </div>
+  </header>
+
+  <div class="rp__tabs mnt__tabs" role="tablist" [attr.aria-label]="'MNT_FILTER_STATUS' | translate">
+    <button type="button" class="rp-tab" role="tab" [class.is-on]="statusFilter === ''"
+      [attr.aria-selected]="statusFilter === ''" (click)="setStatusFilter('')">
+      {{ 'MNT_FILTER_ALL' | translate }} <em>{{ statusCount('total') }}</em>
+    </button>
+    @for (s of statuses; track s) {
+    <button type="button" class="rp-tab mnt-tab mnt-tab--{{ s }}" role="tab" [class.is-on]="statusFilter === s"
+      [attr.aria-selected]="statusFilter === s" (click)="setStatusFilter(s)">
+      {{ statusKey(s) | translate }} <em>{{ statusCount(s) }}</em>
+    </button>
+    }
+  </div>
+
+  <div class="rp__toolbar">
+    <label class="rp__search">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input type="search" [(ngModel)]="search" (ngModelChange)="onSearchChange()"
+        [placeholder]="'MNT_SEARCH' | translate" [attr.aria-label]="'MNT_SEARCH' | translate" />
+    </label>
+    <select class="form-select mnt__select" [(ngModel)]="priorityFilter" (ngModelChange)="onPriorityChange()"
+      [attr.aria-label]="'MNT_FILTER_PRIORITY' | translate">
+      <option value="">{{ 'MNT_FILTER_ALL_PRIORITIES' | translate }}</option>
+      @for (p of priorities; track p) {
+      <option [value]="p">{{ priorityKey(p) | translate }}</option>
+      }
+    </select>
+  </div>
+
+  @if (loading) {
+  <app-page-skeleton variant="table" [rows]="7" [cols]="6" />
+  } @else if (!rows.length) {
+  <div class="rp-empty">
+    <strong>{{ (hasFilters ? 'MNT_EMPTY_FILTERED' : 'MNT_EMPTY') | translate }}</strong>
+    <p>{{ (hasFilters ? 'MNT_EMPTY_FILTERED_HINT' : 'MNT_EMPTY_HINT') | translate }}</p>
+  </div>
+  } @else {
+  <div class="rp-table-wrap reveal desktop-only">
+    <table class="rp-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'MNT_COL_REF' | translate }}</th>
+          <th scope="col">{{ 'MNT_COL_TITLE' | translate }}</th>
+          <th scope="col">{{ 'MNT_COL_STUDENT' | translate }}</th>
+          <th scope="col">{{ 'MNT_COL_LOCATION' | translate }}</th>
+          <th scope="col">{{ 'MNT_COL_PRIORITY' | translate }}</th>
+          <th scope="col">{{ 'MNT_COL_STATUS' | translate }}</th>
+          <th scope="col">{{ 'MNT_COL_CREATED' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows; track row.id) {
+        <tr class="reveal-item rp-row mnt-row" (click)="open(row)" (keydown.enter)="open(row)" tabindex="0"
+          role="link">
+          <td><span class="rp-id" dir="ltr">{{ row.reference || '#' + row.id }}</span></td>
+          <td>
+            <strong class="mnt-row__title">{{ row.title }}</strong>
+            @if (row.photos_count > 0) {
+            <span class="mnt-row__photos">{{ 'MNT_PHOTOS_COUNT' | translate: { n: row.photos_count } }}</span>
+            }
+          </td>
+          <td>
+            <div class="rp-guest">
+              <span class="rp-guest__avatar" aria-hidden="true">{{ initials(row.user?.name) }}</span>
+              <div>
+                <strong>{{ row.user?.name || '#' + row.user?.id }}</strong>
+                <span class="rp-guest__meta" dir="ltr">{{ row.user?.mobile || row.user?.email || '' }}</span>
+              </div>
+            </div>
+          </td>
+          <td>{{ locationText(row.location) }}</td>
+          <td><span class="mnt-priority mnt-priority--{{ row.priority }}">{{ priorityKey(row.priority) | translate }}</span></td>
+          <td><span class="mnt-status mnt-status--{{ row.status }}">{{ statusKey(row.status) | translate }}</span></td>
+          <td>{{ formatDateTime(row.created_at) }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mobile-card-list mobile-only-block reveal">
+    @for (row of rows; track row.id) {
+    <article class="mobile-card" (click)="open(row)" (keydown.enter)="open(row)" tabindex="0" role="button">
+      <div class="mobile-card__head">
+        <span class="mobile-card__title">{{ row.title }}</span>
+        <span class="mnt-status mnt-status--{{ row.status }}">{{ statusKey(row.status) | translate }}</span>
+      </div>
+      <div class="mobile-card__row">
+        <span dir="ltr">{{ row.reference || '#' + row.id }}</span>
+        <span class="mnt-priority mnt-priority--{{ row.priority }}">{{ priorityKey(row.priority) | translate }}</span>
+      </div>
+      <div class="mobile-card__row">
+        <span>{{ row.user?.name || '—' }}</span>
+        <span>{{ locationText(row.location) }}</span>
+      </div>
+      <div class="mobile-card__meta">{{ formatDateTime(row.created_at) }}</div>
+    </article>
+    }
+  </div>
+
+  @if (lastPage > 1) {
+  <nav class="rp-pager" [attr.aria-label]="'PAG_NAV' | translate">
+    <button type="button" class="rp-btn rp-btn--ghost" [disabled]="currentPage <= 1"
+      (click)="goToPage(currentPage - 1)">
+      {{ 'PAG_PREV' | translate }}
+    </button>
+    <span>{{ 'PAG_PAGE' | translate: { page: currentPage, last: lastPage } }}</span>
+    <button type="button" class="rp-btn rp-btn--ghost" [disabled]="currentPage >= lastPage"
+      (click)="goToPage(currentPage + 1)">
+      {{ 'PAG_NEXT' | translate }}
+    </button>
+  </nav>
+  }
+  }
+</div>

@@ -278,6 +278,33 @@
   max-width: 160px;
 }
 
+.sidebar__nav-badge {
+  margin-inline-start: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar--collapsed .sidebar__nav-badge {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 16px;
+}
+
 /* Divider */
 .sidebar__divider {
   height: 1px;

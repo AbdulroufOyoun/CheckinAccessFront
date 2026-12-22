@@ -88,6 +88,11 @@ export interface TenantCustomizationPayload {
   dashboard?: { widgets: DashboardWidgetConfig[] };
   pdf?: TenantPdfSettings;
   onboarding?: TenantOnboardingSettings;
+  mobile_access?: TenantMobileAccessSettings;
+}
+
+export interface TenantMobileAccessSettings {
+  device_reset_cooldown_days: number;
 }
 
 export interface TenantPublicConfig {

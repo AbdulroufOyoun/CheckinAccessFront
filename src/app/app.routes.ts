@@ -146,6 +146,17 @@ export const routes: Routes = [
       },
 
       {
+        path: 'Maintenance',
+        canActivate: [permissionGuard('manage maintenance')],
+        loadComponent: () => import('./maintenance/maintenance-page').then((m) => m.MaintenancePage),
+      },
+      {
+        path: 'Maintenance/:id',
+        canActivate: [permissionGuard('manage maintenance')],
+        loadComponent: () =>
+          import('./maintenance/maintenance-detail-page').then((m) => m.MaintenanceDetailPage),
+      },
+      {
         path: 'Admins',
         canActivate: [permissionGuard('manage admins')],
         loadComponent: () => import('./admins/admins-page').then((m) => m.AdminsPage),

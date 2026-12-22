@@ -584,6 +584,55 @@
         </div>
       </ng-template>
     </li>
+    @if (isSuperAdmin) {
+    <li [ngbNavItem]="8">
+      <button ngbNavLink type="button">{{ 'SET_MOBILE_ACCESS_TAB' | translate }}</button>
+      <ng-template ngbNavContent>
+        <div class="tenant-tab">
+          <p class="text-muted small mb-3">{{ 'SET_MOBILE_ACCESS_HINT' | translate }}</p>
+          <div class="tenant-panel-section reveal-item" style="--reveal-i: 1">
+            <h3 class="tenant-panel-section__title">{{ 'SET_MOBILE_ACCESS_COOLDOWN' | translate }}</h3>
+            <p class="text-muted small mb-3">{{ 'SET_MOBILE_ACCESS_COOLDOWN_HINT' | translate }}</p>
+            <div class="d-flex flex-wrap gap-2 mb-3" role="group">
+              @for (days of cooldownPresets; track days) {
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-primary]="mobileAccess.device_reset_cooldown_days === days"
+                  [class.btn-outline-secondary]="mobileAccess.device_reset_cooldown_days !== days"
+                  (click)="setCooldownPreset(days)"
+                >
+                  {{ ('SET_MOBILE_ACCESS_PRESET_' + days) | translate }}
+                </button>
+              }
+            </div>
+            <label class="form-label" for="cooldownDays">{{ 'SET_MOBILE_ACCESS_CUSTOM_DAYS' | translate }}</label>
+            <div class="input-group" style="max-width: 240px">
+              <input
+                id="cooldownDays"
+                type="number"
+                class="form-control"
+                min="0"
+                [max]="maxCooldownDays"
+                step="1"
+                [(ngModel)]="mobileAccess.device_reset_cooldown_days"
+              />
+              <span class="input-group-text">{{ 'SET_MOBILE_ACCESS_DAYS' | translate }}</span>
+            </div>
+            <p class="text-muted small mt-3 mb-0">{{ 'SET_MOBILE_ACCESS_OVERRIDE_NOTE' | translate }}</p>
+          </div>
+          <div class="tenant-panel-footer">
+            <button type="button" class="btn btn-primary" [disabled]="saving" (click)="saveMobileAccess()">
+              @if (saving) {
+                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+              }
+              {{ 'SAVE' | translate }}
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </li>
+    }
   </ul>
   <div [ngbNavOutlet]="nav" class="tenant-settings-outlet reveal-item" style="--reveal-i: 1"></div>
   </div>

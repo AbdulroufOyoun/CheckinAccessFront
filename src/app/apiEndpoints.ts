@@ -446,6 +446,26 @@ export class Apiendpointd {
     return `${this.users}/${id}/clear-mobile-device`;
   }
 
+  public static userMobileDeviceResets(id: number | string): string {
+    return `${this.users}/${id}/mobile-device-resets`;
+  }
+
+  public static get maintenanceRequests(): string {
+    return this.mianUrl + 'maintenance-requests';
+  }
+
+  public static get maintenanceStats(): string {
+    return `${this.maintenanceRequests}/stats`;
+  }
+
+  public static maintenanceRequestById(id: number | string): string {
+    return `${this.maintenanceRequests}/${id}`;
+  }
+
+  public static maintenanceRequestStatus(id: number | string): string {
+    return `${this.maintenanceRequests}/${id}/status`;
+  }
+
   public static get usersSearchName(): string {
     return `${this.users}/search-name`;
   }
