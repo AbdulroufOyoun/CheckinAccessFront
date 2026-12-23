@@ -20,6 +20,13 @@ export function maintenanceLocationText(location: MaintenanceLocation | null | u
   if (location.room) {
     parts.push(location.room.number || location.room.name || `#${location.room.id}`);
   }
+  if (location.suite) {
+    parts.push(location.suite.number || location.suite.name || `#${location.suite.id}`);
+  }
+  if (location.elevator?.name) parts.push(location.elevator.name);
+  if (location.gate?.name) parts.push(location.gate.name);
+  if (location.parking?.name) parts.push(location.parking.name);
+  if (location.facility?.name) parts.push(location.facility.name);
   if (location.lock) {
     parts.push(location.lock.name || `#${location.lock.id}`);
   }

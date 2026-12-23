@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  HostListener,
   OnDestroy,
   OnInit,
   inject,
@@ -19,14 +20,17 @@ import {
 } from '../services/maintenance.service';
 import { SnackbarService } from '../services/snackbar.service';
 import { TenantDateTimeService } from '../services/tenant-date-time.service';
+import { AttachToBodyDirective } from '../shared/attach-to-body.directive';
 import { PageSkeleton } from '../shared/page-skeleton/page-skeleton';
+import { LocaleService } from '../services/locale.service';
+import { Apiendpointd } from '../apiEndpoints';
 import { maintenanceLocationText, maintenancePriorityKey, maintenanceStatusKey } from './maintenance-ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-maintenance-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, PageSkeleton],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, PageSkeleton, AttachToBodyDirective],
   templateUrl: './maintenance-detail-page.html',
   styleUrls: [
     '../layout/reservations-page-component/reservations-page-component.css',
@@ -43,6 +47,7 @@ export class MaintenanceDetailPage implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly document = inject(DOCUMENT);
   private readonly tenantDateTime = inject(TenantDateTimeService);
+  private readonly locale = inject(LocaleService);
 
   readonly statusKey = maintenanceStatusKey;
   readonly priorityKey = maintenancePriorityKey;
@@ -58,7 +63,9 @@ export class MaintenanceDetailPage implements OnInit, OnDestroy {
   adminNote = '';
 
   photoUrls: Record<number, string> = {};
-  lightboxUrl: string | null = null;
+  lightboxPhoto: MaintenancePhoto | null = null;
+  exporting = false;
+  downloadingPhoto = false;
 
   private requestId = 0;
   private sub?: Subscription;
@@ -101,14 +108,71 @@ export class MaintenanceDetailPage implements OnInit, OnDestroy {
   }
 
   openPhoto(photo: MaintenancePhoto): void {
-    const url = this.photoUrls[photo.id];
-    if (url) {
-      this.lightboxUrl = url;
+    if (this.photoUrls[photo.id]) {
+      this.lightboxPhoto = photo;
     }
   }
 
   closeLightbox(): void {
-    this.lightboxUrl = null;
+    this.lightboxPhoto = null;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeLightbox();
+  }
+
+  @HostListener('document:keydown.arrowright')
+  onNextPhoto(): void {
+    this.stepPhoto(this.isRTL ? -1 : 1);
+  }
+
+  @HostListener('document:keydown.arrowleft')
+  onPrevPhoto(): void {
+    this.stepPhoto(this.isRTL ? 1 : -1);
+  }
+
+  stepPhoto(delta: number): void {
+    const photos = this.request?.photos ?? [];
+    if (!this.lightboxPhoto || photos.length < 2) return;
+    const index = photos.findIndex((photo) => photo.id === this.lightboxPhoto?.id);
+    const next = photos[(index + delta + photos.length) % photos.length];
+    if (next && this.photoUrls[next.id]) {
+      this.lightboxPhoto = next;
+    }
+  }
+
+  async downloadPhoto(photo: MaintenancePhoto | null = this.lightboxPhoto): Promise<void> {
+    if (!photo || this.downloadingPhoto) return;
+    this.downloadingPhoto = true;
+    this.cdr.detectChanges();
+    try {
+      const name = `${this.request?.reference || 'maintenance'}-photo-${photo.id}.webp`;
+      await this.api.downloadBlob(`${photo.url}${photo.url.includes('?') ? '&' : '?'}download=1`, name);
+    } catch {
+      this.snackbar.show(this.translate.instant('MNT_DOWNLOAD_FAILED'), 'error');
+    } finally {
+      this.downloadingPhoto = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async exportPdf(): Promise<void> {
+    if (!this.request || this.exporting) return;
+    this.exporting = true;
+    this.cdr.detectChanges();
+    try {
+      const lang = this.locale.lang();
+      await this.api.downloadBlob(
+        Apiendpointd.maintenanceRequestPdf(this.request.id, lang),
+        `${this.request.reference || 'maintenance-' + this.request.id}.pdf`,
+      );
+    } catch {
+      this.snackbar.show(this.translate.instant('MNT_EXPORT_FAILED'), 'error');
+    } finally {
+      this.exporting = false;
+      this.cdr.detectChanges();
+    }
   }
 
   async saveStatus(): Promise<void> {

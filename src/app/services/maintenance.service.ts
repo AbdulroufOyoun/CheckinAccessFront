@@ -28,9 +28,16 @@ export const MAINTENANCE_PRIORITIES: MaintenancePriority[] = ['low', 'medium', '
 
 export interface MaintenanceLocation {
   label: string | null;
+  type?: string | null;
+  name?: string | null;
   building: { id: number; name: string | null; number: string | null } | null;
   floor: { id: number; number: string | number | null } | null;
   room: { id: number; name: string | null; number: string | null } | null;
+  suite?: { id: number; name: string | null; number: string | null } | null;
+  elevator?: { id: number; name: string | null } | null;
+  gate?: { id: number; name: string | null } | null;
+  parking?: { id: number; name: string | null } | null;
+  facility?: { id: number; name: string | null } | null;
   lock: { id: number; name: string | null } | null;
 }
 
@@ -60,6 +67,7 @@ export interface MaintenanceRequestRow {
   description: string | null;
   priority: MaintenancePriority;
   status: MaintenanceStatus;
+  has_booking?: boolean | null;
   location: MaintenanceLocation;
   admin_note: string | null;
   photos_count: number;
@@ -92,7 +100,17 @@ export interface MaintenanceListParams {
   per_page?: number;
 }
 
-export type MaintenanceStats = Record<MaintenanceStatus | 'total', number>;
+export interface MaintenanceNoBookingAlert {
+  id: number;
+  reference: string | null;
+  student_name: string | null;
+  location_label: string | null;
+  created_at: string | null;
+}
+
+export type MaintenanceStats = Record<MaintenanceStatus | 'total', number> & {
+  no_booking_alerts?: MaintenanceNoBookingAlert[];
+};
 
 @Injectable({ providedIn: 'root' })
 export class MaintenanceService {
@@ -151,5 +169,15 @@ export class MaintenanceService {
   async photoObjectUrl(url: string): Promise<string> {
     const blob = await firstValueFrom(this.http.get(url, { responseType: 'blob' }));
     return URL.createObjectURL(blob);
+  }
+
+  async downloadBlob(url: string, filename: string): Promise<void> {
+    const blob = await firstValueFrom(this.http.get(url, { responseType: 'blob' }));
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(objectUrl);
   }
 }

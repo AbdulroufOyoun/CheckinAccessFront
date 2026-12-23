@@ -14,6 +14,11 @@
       }
     </div>
     <div class="rp__actions">
+      @if (request) {
+      <button type="button" class="rp-btn rp-btn--primary" [disabled]="exporting" (click)="exportPdf()">
+        {{ (exporting ? 'MNT_EXPORTING' : 'MNT_EXPORT_PDF') | translate }}
+      </button>
+      }
       <button type="button" class="rp-btn rp-btn--ghost" (click)="goBack()">
         {{ 'MNT_BACK' | translate }}
       </button>
@@ -36,6 +41,9 @@
             <div class="d-flex gap-2 flex-wrap">
               <span class="mnt-priority mnt-priority--{{ request.priority }}">{{ priorityKey(request.priority) | translate }}</span>
               <span class="mnt-status mnt-status--{{ request.status }}">{{ statusKey(request.status) | translate }}</span>
+              @if (request.has_booking === false) {
+              <span class="mnt-booking-alert">{{ 'MNT_NO_BOOKING' | translate }}</span>
+              }
             </div>
           </div>
           <dl class="mnt-dl mb-3">
@@ -90,13 +98,39 @@
               <dd>{{ request.location.floor?.number ?? '—' }}</dd>
             </div>
             <div>
+              <dt>{{ 'MNT_LOC_SUITE' | translate }}</dt>
+              <dd>{{ request.location.suite?.number || request.location.suite?.name || '—' }}</dd>
+            </div>
+            <div>
               <dt>{{ 'MNT_LOC_ROOM' | translate }}</dt>
               <dd>{{ request.location.room?.number || request.location.room?.name || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_LOC_ELEVATOR' | translate }}</dt>
+              <dd>{{ request.location.elevator?.name || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_LOC_GATE' | translate }}</dt>
+              <dd>{{ request.location.gate?.name || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_LOC_PARKING' | translate }}</dt>
+              <dd>{{ request.location.parking?.name || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'MNT_LOC_FACILITY' | translate }}</dt>
+              <dd>{{ request.location.facility?.name || '—' }}</dd>
             </div>
             <div>
               <dt>{{ 'MNT_LOC_LOCK' | translate }}</dt>
               <dd>{{ request.location.lock?.name || '—' }}</dd>
             </div>
+            @if (request.location.label) {
+            <div>
+              <dt>{{ 'MNT_LOC_LABEL' | translate }}</dt>
+              <dd>{{ request.location.label }}</dd>
+            </div>
+            }
           </dl>
         </section>
 
@@ -107,13 +141,19 @@
           } @else {
           <div class="mnt-photos">
             @for (photo of request.photos; track photo.id) {
-            <button type="button" class="mnt-photo" (click)="openPhoto(photo)">
-              @if (photoUrls[photo.id]) {
-              <img [src]="photoUrls[photo.id]" alt="" loading="lazy" />
-              } @else {
-              <span class="mnt-photo__placeholder">{{ 'LOADING' | translate }}</span>
-              }
-            </button>
+            <div class="mnt-photo-wrap">
+              <button type="button" class="mnt-photo" (click)="openPhoto(photo)">
+                @if (photoUrls[photo.id]) {
+                <img [src]="photoUrls[photo.id]" alt="" loading="lazy" />
+                } @else {
+                <span class="mnt-photo__placeholder">{{ 'LOADING' | translate }}</span>
+                }
+              </button>
+              <button type="button" class="mnt-photo__download" [disabled]="!photoUrls[photo.id] || downloadingPhoto"
+                (click)="downloadPhoto(photo)">
+                {{ 'MNT_DOWNLOAD_PHOTO' | translate }}
+              </button>
+            </div>
             }
           </div>
           }
@@ -183,10 +223,20 @@
   </div>
   }
 
-  @if (lightboxUrl) {
-  <div class="mnt-lightbox" role="dialog" aria-modal="true" (click)="closeLightbox()" (keydown.escape)="closeLightbox()"
-    tabindex="-1">
-    <img [src]="lightboxUrl" alt="" />
+  @if (lightboxPhoto && photoUrls[lightboxPhoto.id]) {
+  <div class="mnt-lightbox" appAttachToBody role="dialog" aria-modal="true" (click)="closeLightbox()">
+    <div class="mnt-lightbox__bar" (click)="$event.stopPropagation()">
+      <button type="button" class="mnt-lightbox__btn" (click)="closeLightbox()">{{ 'MNT_CLOSE_PHOTO' | translate }}</button>
+      @if ((request?.photos?.length || 0) > 1) {
+      <button type="button" class="mnt-lightbox__btn" (click)="stepPhoto(-1)">{{ 'MNT_PREV_PHOTO' | translate }}</button>
+      <button type="button" class="mnt-lightbox__btn" (click)="stepPhoto(1)">{{ 'MNT_NEXT_PHOTO' | translate }}</button>
+      }
+      <button type="button" class="mnt-lightbox__btn mnt-lightbox__btn--primary" [disabled]="downloadingPhoto"
+        (click)="downloadPhoto()">
+        {{ 'MNT_DOWNLOAD_PHOTO' | translate }}
+      </button>
+    </div>
+    <img [src]="photoUrls[lightboxPhoto.id]" alt="" (click)="$event.stopPropagation()" />
   </div>
   }
 </div>

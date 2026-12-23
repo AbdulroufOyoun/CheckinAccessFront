@@ -78,6 +78,9 @@
           <td><span class="rp-id" dir="ltr">{{ row.reference || '#' + row.id }}</span></td>
           <td>
             <strong class="mnt-row__title">{{ row.title }}</strong>
+            @if (row.has_booking === false) {
+            <span class="mnt-booking-alert">{{ 'MNT_NO_BOOKING' | translate }}</span>
+            }
             @if (row.photos_count > 0) {
             <span class="mnt-row__photos">{{ 'MNT_PHOTOS_COUNT' | translate: { n: row.photos_count } }}</span>
             }
@@ -108,6 +111,9 @@
         <span class="mobile-card__title">{{ row.title }}</span>
         <span class="mnt-status mnt-status--{{ row.status }}">{{ statusKey(row.status) | translate }}</span>
       </div>
+      @if (row.has_booking === false) {
+      <div class="mnt-booking-alert">{{ 'MNT_NO_BOOKING' | translate }}</div>
+      }
       <div class="mobile-card__row">
         <span dir="ltr">{{ row.reference || '#' + row.id }}</span>
         <span class="mnt-priority mnt-priority--{{ row.priority }}">{{ priorityKey(row.priority) | translate }}</span>

@@ -24,6 +24,7 @@ import { EduReports } from '../services/education.service';
 import { RoomStatusItem, RoomStatusPayload, RoomStatusSummary } from '../services/room-status.service';
 import { Booking } from '../services/bookings.service';
 import { Apiendpointd } from '../apiEndpoints';
+import { MaintenanceNoBookingAlert, MaintenanceService } from '../services/maintenance.service';
 import { ApiResponse } from '../interfaces/api-response';
 import { RealtimeService } from '../services/realtime.service';
 import { TenantCustomizationService } from '../services/tenant-customization.service';
@@ -55,6 +56,7 @@ export class Dashboard implements OnInit, OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly realtime = inject(RealtimeService);
   private readonly tenantCustomization = inject(TenantCustomizationService);
+  private readonly maintenance = inject(MaintenanceService);
   private readonly destroy$ = new Subject<void>();
 
   filtersOpen = false;
@@ -188,23 +190,23 @@ export class Dashboard implements OnInit, OnDestroy {
         if (status) {
           this.summary = status.summary;
           this.rooms = status.rooms || [];
-          this.alerts = this.buildAlerts(this.rooms);
           this.asOfLabel = `${status.date} ${status.time}`;
         } else {
           this.summary = { total: 0, available: 0, occupied: 0, on_hold: 0, inactive: 0 };
           this.rooms = [];
-          this.alerts = [];
           this.asOfLabel = '';
         }
 
         this.activity = (prop?.recent_bookings ?? []).slice(0, 8).map((b) => this.toActivity(b));
       }
+
+      this.alerts = [...(await this.loadNoBookingAlerts()), ...this.buildAlerts(this.rooms)].slice(0, 8);
     } catch {
       this.eduReports = null;
       this.summary = { total: 0, available: 0, occupied: 0, on_hold: 0, inactive: 0 };
       this.rooms = [];
       this.activity = [];
-      this.alerts = [];
+      this.alerts = await this.loadNoBookingAlerts();
       this.asOfLabel = '';
     } finally {
       this.loadingProperty = false;
@@ -218,6 +220,25 @@ export class Dashboard implements OnInit, OnDestroy {
     this.refreshing = true;
     this.cdr.detectChanges();
     await this.loadDashboard();
+  }
+
+  private async loadNoBookingAlerts(): Promise<DashboardAlertItem[]> {
+    if (!this.auth.can('manage maintenance')) return [];
+    try {
+      const stats = await this.maintenance.stats();
+      return (stats?.no_booking_alerts ?? []).map((alert: MaintenanceNoBookingAlert) => ({
+        id: `mnt-${alert.id}`,
+        message: this.translate.instant('DASH_ALERT_NO_BOOKING', {
+          student: alert.student_name || '—',
+          place: alert.location_label || '—',
+        }),
+        roomLabel: alert.reference || `#${alert.id}`,
+        detail: alert.location_label || '—',
+        level: 'warning' as const,
+      }));
+    } catch {
+      return [];
+    }
   }
 
   private buildAlerts(rooms: RoomStatusItem[]): DashboardAlertItem[] {

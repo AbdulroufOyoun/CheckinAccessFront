@@ -466,6 +466,10 @@ export class Apiendpointd {
     return `${this.maintenanceRequests}/${id}/status`;
   }
 
+  public static maintenanceRequestPdf(id: number | string, lang: string): string {
+    return `${this.maintenanceRequests}/${id}/export.pdf?lang=${encodeURIComponent(lang)}`;
+  }
+
   public static get usersSearchName(): string {
     return `${this.users}/search-name`;
   }
